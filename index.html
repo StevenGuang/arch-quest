@@ -304,13 +304,19 @@ table.st tr.tot td{font-weight:800;color:var(--gold)}
 .touch #ctx button,.touch #spawn #sp-list div{padding:11px 12px}
 .touch #tray .ti{padding:8px 6px}
 #mnav,#b-menu{display:none}
+/* 平板、小筆電：工具列放不下時換行，不要跑出畫面 */
+@media (min-width:761px) and (max-width:1700px){
+  #app{grid-template-rows:auto minmax(0,1fr)}
+  #top{flex-wrap:wrap;min-height:52px;padding:6px 10px}
+}
 /* ---------- 手機版面 ---------- */
-@media (max-width:760px){
-  #app{grid-template-rows:calc(48px + env(safe-area-inset-top)) 1fr calc(58px + env(safe-area-inset-bottom));grid-template-columns:1fr}
-  #top{grid-column:1;padding:env(safe-area-inset-top) 8px 0;gap:6px}
+@media (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #app{grid-template-rows:calc(48px + env(safe-area-inset-top)) 1fr calc(58px + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr)}
+  #top{grid-column:1;flex-wrap:nowrap;min-height:0;padding:env(safe-area-inset-top) 8px 0;gap:6px}
   #top>*:not(#b-menu):not(#pname):not(#b-undo):not(#b-redo):not(#player){display:none!important}
   #b-menu{display:block;font-size:18px;padding:4px 10px}
-  #pname{flex:1;width:auto;min-width:0}
+  #pname{flex:1 1 0;width:0;min-width:0}
+  #top>button,#player{flex:none}
   #top button{padding:6px 10px}
   #player{padding:4px 8px;gap:0}#player .ttl,#player .xp{display:none}
   #stage{grid-row:2}
@@ -352,6 +358,18 @@ table.st tr.tot td{font-weight:800;color:var(--gold)}
   .keys{font-size:12px}
   input,select,textarea{font-size:16px}
   #spawn{width:min(300px,calc(100vw - 16px))}
+}
+/* 手機橫拿：高度很矮，工具鈕排兩欄、面板加高 */
+@media (max-height:500px) and (max-width:760px),(max-height:500px) and (pointer:coarse){
+  #app{grid-template-rows:calc(44px + env(safe-area-inset-top)) minmax(0,1fr) calc(46px + env(safe-area-inset-bottom));padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  #mnav button{flex-direction:row;gap:6px}#mnav button small{font-size:12px}
+  #mact,#app.plan #mact{display:none;grid-template-columns:1fr 1fr;top:auto;bottom:38px}
+  .touch #mact,.touch #app.plan #mact{display:grid}
+  #left,#right{bottom:calc(46px + env(safe-area-inset-bottom));height:calc(100dvh - 60px - env(safe-area-inset-bottom));left:auto;width:min(440px,100vw)}
+  #left{left:0;right:auto}
+  #goal{top:6px;left:auto;right:8px;transform:none;max-width:calc(100% - 282px)}
+  #app.plan #goal{left:184px;right:auto;max-width:calc(100% - 300px)}
+  #toasts{bottom:calc(56px + env(safe-area-inset-bottom))}
 }
 .mmenu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
 .mmenu button{padding:12px 8px;text-align:left;white-space:normal;line-height:1.3}
@@ -486,7 +504,8 @@ table.st tr.tot td{font-weight:800;color:var(--gold)}
 <input type="file" id="imgfile" accept="image/*" style="display:none">
 
 <script>
-const isPhone=()=>innerWidth<=760;
+const PHONE_MQ=matchMedia('(max-width:760px),(max-height:500px) and (pointer:coarse)'); // 要和 CSS 的手機版面條件一致（直拿、橫拿）
+const isPhone=()=>PHONE_MQ.matches;
 let IS_TOUCH=matchMedia('(pointer:coarse)').matches; // 依最後一次的輸入方式自動切換
 addEventListener('pointerdown',e=>{IS_TOUCH=e.pointerType==='touch';document.documentElement.classList.toggle('touch',IS_TOUCH);},true);
 if(IS_TOUCH)document.documentElement.classList.add('touch');
@@ -1586,7 +1605,7 @@ function renderFloorTabs(){
   $('#pl-inv').classList.toggle('on',!!prof.planInv);$('#pl-lbl').classList.toggle('on',!!prof.planLbl);$('#pl-lines').classList.toggle('on',!!prof.planLines);
   $('#pl-cal').classList.toggle('on',planTool==='cal');$('#pl-cal').textContent=pl&&pl.mpp?'📏 比例尺 ✓':'📏 比例尺';
   $('#pl-del').style.display=pl&&pl.img?'':'none';
-  const fb=$('#floorbar');$('#tray').style.top=(fb.offsetTop+fb.offsetHeight+8)+'px';$('#tray').style.maxHeight=`calc(100% - ${fb.offsetTop+fb.offsetHeight+180}px)`;
+  const fb=$('#floorbar');$('#tray').style.top=(fb.offsetTop+fb.offsetHeight+8)+'px';$('#tray').style.maxHeight=`calc(100% - ${fb.offsetTop+fb.offsetHeight+(innerHeight<=500?46:180)}px)`;
   $('#modehint').style.top=(fb.offsetTop+fb.offsetHeight+8)+'px';$('#goal').style.top=$('#modehint').style.top;
 }
 function pickPlanFloor(){
@@ -2388,7 +2407,7 @@ $('#palq').oninput=renderPalette;
   inp.onkeydown=e=>{if(e.key==='ArrowDown'){act++;draw();e.preventDefault();}else if(e.key==='ArrowUp'){act--;draw();e.preventDefault();}
     else if(e.key==='Enter'&&hits[act]){focusNode(hits[act].id,true);res.style.display='none';inp.blur();}e.stopPropagation();};})();
 $('#legend').innerHTML=Object.keys(SIG).map(s=>`<div><i style="background:${SIG[s].color}"></i>${s} ${SIG[s].name}</div>`).join('');
-addEventListener('resize',()=>drawMinimap());
+addEventListener('resize',()=>{drawMinimap();if(mode==='plan')renderFloorTabs();});
 // 左右面板拖曳調寬（記在 profile）
 const PANEL={left:{v:'--lw',k:'lw',def:236,min:170,max:520},right:{v:'--rw',k:'rw',def:312,min:250,max:620}};
 function applyPanelW(){
