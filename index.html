@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#10182c">
+<title>電氣架構圖工坊｜電氣設計管理工具 2.0</title>
+<style>
+:root{
+  --bg:#0b1020;--panel:#121a2e;--panel2:#18223a;--line:#26324f;--text:#e8eefc;--mute:#8b9bbd;
+  --gold:#ffd166;--accent:#5b8cff;--good:#4cd964;--bad:#ff5d5d;--warn:#ffb020;
+  --font:"Microsoft JhengHei","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 var(--font);overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent);background:#1e2a48}
+button.on{background:#25407a;border-color:var(--accent)}
+button.danger:hover{border-color:var(--bad);background:#4a1d26}
+button.primary{background:linear-gradient(180deg,#3e6cf0,#2b4fc4);border-color:#5b8cff}
+input,select,textarea{font:inherit;color:var(--text);background:#0d1426;border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;min-height:52px}
+label{display:block;color:var(--mute);font-size:12px;margin:8px 0 3px}
+h4{margin:14px 0 6px;font-size:12px;color:var(--mute);letter-spacing:.05em}
+small{color:var(--mute)}
+#app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:var(--lw,236px) 1fr var(--rw,312px);height:100vh;height:100dvh}
+#left,#right{position:relative}
+.rsz{position:absolute;top:0;bottom:0;width:9px;cursor:col-resize;z-index:30;touch-action:none}
+#left>.rsz{right:-5px}#right>.rsz{left:-5px}
+.rsz::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent;transition:background .15s}
+.rsz:hover::after,.rsz.on::after{background:var(--accent);width:2px;left:3px}
+html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!important}
+/* ---------- top bar ---------- */
+#top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:0 10px;background:linear-gradient(180deg,#141d35,#10182c);border-bottom:1px solid var(--line)}
+#brand{font-weight:800;font-size:15px;letter-spacing:.03em;margin-right:6px;white-space:nowrap}
+#brand b{color:var(--gold)}
+#pname{width:190px;font-weight:700}
+#top .sep{width:1px;height:26px;background:var(--line);margin:0 3px}
+#top select{width:auto}
+#find{width:150px}
+.drop{position:relative}
+.drop-menu{position:absolute;top:34px;left:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px;z-index:50;display:none;min-width:190px;box-shadow:0 10px 30px #0008}
+.drop-menu.open{display:block}
+.drop-menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:7px 10px}
+.drop-menu button:hover{background:#22305a}
+#player{margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:#0f1730;cursor:pointer}
+#player .lv{font-weight:800;color:var(--gold);font-size:15px}
+#player .ttl{font-size:12px}
+#player .xp{width:110px;height:6px;background:#26324f;border-radius:3px;overflow:hidden;margin-top:3px}
+#player .xp i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ff9f1c);width:0}
+#findres{position:absolute;top:34px;left:0;width:260px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:60;display:none}
+#findres div{padding:6px 10px;cursor:pointer}
+#findres div:hover,#findres div.act{background:#22305a}
+/* ---------- left palette ---------- */
+#left{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#left .hd{padding:10px 10px 6px}
+#left .hd .t{font-weight:800;margin-bottom:6px}
+#pal{overflow:auto;padding:0 8px 12px;flex:1}
+.pgroup{margin-top:10px}
+.pgroup .gh{font-size:11px;color:var(--mute);margin:0 2px 5px;display:flex;align-items:center;gap:6px}
+.pgroup .gh i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px}
+.pcard{position:relative;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px;padding:5px 6px 5px 7px;background:var(--panel2);cursor:grab;display:flex;gap:6px;align-items:center;min-width:0}
+.pcard:hover{border-color:var(--rc);box-shadow:0 0 10px -2px var(--rc)}
+.pcard .ic{font-size:18px;line-height:1}
+.pcard .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .cd{font-size:10px;color:var(--mute)}
+.pcard.ok{outline:2px solid #4cd96488}
+.pcard.no{opacity:.35}
+/* ---------- stage ---------- */
+#stage{position:relative;overflow:hidden;min-width:0;min-height:0}
+#svg{position:absolute;inset:0;width:100%;height:100%;background-color:#0d1324;
+  background-image:linear-gradient(#1a2440 1px,transparent 1px),linear-gradient(90deg,#1a2440 1px,transparent 1px);background-size:40px 40px;touch-action:none}
+#svg.panning{cursor:grabbing}
+#svg.placing{cursor:copy}
+#hudrow{position:absolute;top:10px;left:10px;right:64px;display:flex;align-items:center;gap:10px;pointer-events:none}
+#hudrow>*{pointer-events:auto}
+#hud{margin:0 auto;display:flex;gap:12px;align-items:center;background:#0f1730e6;border:1px solid var(--line);border-radius:12px;padding:6px 14px;pointer-events:auto;white-space:nowrap}
+#hud .hp{width:110px;height:10px;background:#2a1a24;border-radius:5px;overflow:hidden;border:1px solid #3a2a34}
+#hud .hp i{display:block;height:100%;transition:width .4s,background .4s}
+#hud .stars{color:var(--gold);letter-spacing:2px;font-size:15px}
+#hud .mon{cursor:pointer}
+#hotbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:5px;background:#0f1730e6;border:1px solid var(--line);border-radius:12px;padding:6px}
+.slot{position:relative;width:46px;height:48px;border:1px solid var(--line);border-radius:9px;background:#141d35;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.slot:hover{border-color:var(--accent)}
+.slot.act{border-color:var(--gold);box-shadow:0 0 12px -2px var(--gold)}
+.slot .k{position:absolute;top:1px;left:4px;font-size:10px;color:var(--mute)}
+.slot .ic{font-size:18px}
+.slot .nm{font-size:9px;color:var(--mute);max-width:42px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot.drag{border-color:var(--good)}
+#minimap{position:absolute;right:10px;bottom:12px;width:170px;height:110px;background:#0f1730e6;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+#legend{position:absolute;left:10px;bottom:12px;background:#0f1730e6;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px}
+#legend div{display:flex;align-items:center;gap:6px}
+#legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+#zoomlbl{position:absolute;right:10px;top:10px;background:#0f1730e6;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--mute)}
+#modehint{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:#3b2b05;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:4px 12px;display:none}
+#combo{position:absolute;right:30px;top:60px;font:900 30px var(--font);color:var(--gold);text-shadow:0 0 12px #ff9f1c,0 2px 0 #7a4a00;opacity:0;pointer-events:none}
+#combo.show{animation:comboPop .9s ease-out forwards}
+@keyframes comboPop{0%{opacity:0;transform:scale(.6) rotate(-6deg)}20%{opacity:1;transform:scale(1.25) rotate(3deg)}40%{transform:scale(1) rotate(0)}100%{opacity:0;transform:translateY(-16px)}}
+.float.crit{color:#ff9f1c;font-size:20px;text-shadow:0 0 10px #ff6b00,0 1px 0 #000}
+.float.poof{font-size:24px}
+#goal{position:absolute;left:50%;top:56px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100% - 40px));background:#0f1730f2;border:1px solid var(--gold);border-radius:999px;padding:5px 14px 5px 10px;cursor:pointer;box-shadow:0 0 18px -6px var(--gold);z-index:4;font-size:12.5px;white-space:nowrap}
+#app.plan #goal{left:auto;right:10px;transform:none;max-width:min(520px,calc(100% - 250px))}
+#goal:hover{background:#1a2546}
+#goal .gi{font-size:16px;flex:none}
+#goal .gt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#goal .gp{flex:none;width:70px;height:6px;background:#0d1426;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+#goal .gp i{display:block;height:100%;background:var(--gold);transition:width .4s}
+#goal .gn{flex:none;color:var(--gold);font-weight:700}
+#goal.bad{border-color:var(--bad);box-shadow:0 0 18px -6px var(--bad)}#goal.bad .gn{color:var(--bad)}
+#goal.win{border-color:var(--good);box-shadow:0 0 18px -6px var(--good)}#goal.win .gn{color:var(--good)}
+#goal.pop{animation:goalPop .6s}
+@keyframes goalPop{30%{scale:1.08}}
+.node.born,.pin.born{animation:born .8s ease-out}
+@keyframes born{0%{opacity:0;filter:brightness(2.2) drop-shadow(0 0 2px #ffd166)}35%{opacity:1;filter:brightness(1.5) drop-shadow(0 0 16px #ffd166)}100%{filter:none}}
+.lk.born .lk-line{stroke-dasharray:100!important;animation:draw .55s ease-out!important}
+@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+#hud.up{animation:hudUp .7s}#hud.down{animation:hudDown .7s}
+@keyframes hudUp{40%{box-shadow:0 0 22px -2px var(--good);border-color:var(--good)}}
+@keyframes hudDown{40%{box-shadow:0 0 22px -2px var(--bad);border-color:var(--bad)}}
+#hud .stars.pop{display:inline-block;animation:starPop .8s}
+@keyframes starPop{30%{transform:scale(1.6) rotate(-8deg);text-shadow:0 0 14px var(--gold)}}
+html.nofx .spark,html.nofx .float,html.nofx #combo,html.nofx #banner{display:none!important}
+html.nofx #goal.pop,html.nofx #hud.up,html.nofx #hud.down,html.nofx #hud .stars.pop{animation:none}
+.float{position:absolute;font-weight:800;color:var(--gold);pointer-events:none;text-shadow:0 1px 0 #000;animation:floatUp 1s ease-out forwards;z-index:5}
+@keyframes floatUp{to{transform:translateY(-40px);opacity:0}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;animation:spark .6s ease-out forwards;z-index:5}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+/* ---------- right panel ---------- */
+#right{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:none;border-radius:0;background:none;padding:10px 0;border-bottom:2px solid transparent;position:relative}
+#tabs button.on{border-bottom-color:var(--gold);color:var(--gold)}
+#tabs .bd{position:absolute;top:3px;right:6px;background:var(--bad);color:#fff;font-size:10px;border-radius:8px;padding:0 5px;line-height:15px}
+.tab{display:none;overflow:auto;padding:10px 12px 20px;flex:1}
+.tab.on{display:block}
+.hero{border:1px solid var(--rc);border-radius:12px;padding:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 18%,transparent),transparent 60%);box-shadow:0 0 18px -8px var(--rc)}
+.hero-top{display:flex;gap:10px;align-items:center}
+.hero-ic{font-size:34px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#0d1426;border:1px solid var(--rc)}
+.rar{font-size:11px;color:var(--rc);font-weight:700}
+.hero-type{font-size:15px;font-weight:800}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{display:grid;grid-template-columns:64px 1fr 52px;gap:6px;align-items:center;margin:4px 0;font-size:12px}
+.stat .bar{height:9px;background:#0d1426;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.stat .bar i{display:block;height:100%}
+.stat b{text-align:right;font-weight:700}
+.stat.accrow{grid-template-columns:64px 1fr auto 54px;gap:5px}
+.stat.accrow input{padding:2px 5px;text-align:right;font-weight:700;height:24px;-moz-appearance:textfield}
+.stat.accrow input::-webkit-inner-spin-button,.stat.accrow input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stat.accrow input.own{border-color:var(--gold);color:var(--gold)}
+.accnote{font-size:11px;color:var(--gold);display:flex;align-items:center;gap:6px;margin-top:4px}.accnote button{margin-left:auto;padding:2px 8px;font-size:11px}
+.accm{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.accm label{font-size:11px;margin:0}.accm input{margin-top:2px}
+.bad{color:var(--bad)!important}
+.chip{display:inline-block;padding:0 6px;border-radius:5px;font-size:11px;color:#0b1020;font-weight:700}
+.li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.li:hover{background:#1e2a48}
+.li .x{margin-left:auto;color:var(--mute);padding:0 4px}
+.li .x:hover{color:var(--bad)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.quick{display:grid;grid-template-columns:1fr 58px auto;gap:6px}
+.q{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--panel2)}
+.q.done{opacity:.6;border-color:#2f5a3a}
+.q .qt{font-weight:800;display:flex;justify-content:space-between}
+.q .qd{color:var(--mute);font-size:12px;margin:2px 0 6px}
+.q .pb{height:7px;background:#0d1426;border-radius:4px;overflow:hidden}
+.q .pb i{display:block;height:100%;background:linear-gradient(90deg,#4cd964,#2fb3ff)}
+.iss{display:flex;gap:8px;padding:7px 8px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:var(--panel2)}
+.iss:hover{border-color:var(--accent)}
+table.st{border-collapse:collapse;width:100%;font-size:12px}
+table.st th,table.st td{border-bottom:1px solid var(--line);padding:4px 5px;text-align:right;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left}
+table.st tr.tot td{font-weight:800;color:var(--gold)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px}
+.kv span:nth-child(odd){color:var(--mute)}
+/* ---------- popups ---------- */
+#spawn,#ctx{position:fixed;z-index:80;background:var(--panel);border:1px solid var(--accent);border-radius:10px;box-shadow:0 14px 40px #000a;display:none}
+#spawn{width:280px;padding:8px}
+#spawn .sp-head{font-weight:800;margin:2px 2px 6px}
+#spawn .sp-row{display:flex;align-items:center;gap:6px;margin:6px 2px;color:var(--mute);font-size:12px}
+#spawn .sp-row input{width:70px}
+#sp-list{max-height:300px;overflow:auto}
+#sp-list div{display:flex;gap:8px;align-items:center;padding:5px 7px;border-radius:6px;cursor:pointer}
+#sp-list div.act,#sp-list div:hover{background:#22305a}
+#sp-list .cd{margin-left:auto;color:var(--mute);font-size:11px}
+#ctx{padding:5px;min-width:190px}
+#ctx button{display:block;width:100%;text-align:left;border:none;background:none;padding:7px 10px}
+#ctx button:hover{background:#22305a}
+#ctx hr{border:none;border-top:1px solid var(--line);margin:4px 0}
+#toasts{position:fixed;right:330px;top:150px;display:flex;flex-direction:column;gap:6px;z-index:90;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;box-shadow:0 8px 20px #0008;animation:tin .25s ease-out;max-width:340px}
+.toast.err{border-left-color:var(--bad)}
+.toast.good{border-left-color:var(--good)}
+.toast.gold{border-left-color:var(--gold)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+#banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;z-index:95;pointer-events:none;display:none}
+#banner .b1{font:900 54px var(--font);color:var(--gold);text-shadow:0 0 30px #ff9f1c,0 4px 0 #7a4a00}
+#banner .b2{font:800 22px var(--font);color:#fff;text-shadow:0 2px 6px #000}
+#banner.show{display:block;animation:bannerA 2.2s ease-out forwards}
+@keyframes bannerA{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+#modal{position:fixed;inset:0;background:#000a;z-index:100;display:none;align-items:center;justify-content:center}
+#modal.open{display:flex}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:880px;width:calc(100% - 60px);max-height:86vh;overflow:auto;box-shadow:0 20px 60px #000}
+#modal h2{margin:0 0 4px}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
+.lvl{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);cursor:pointer;transition:transform .12s}
+.lvl:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 8px 20px -8px var(--gold)}
+.lvl .e{font-size:30px}
+.lvl .n{font-weight:800;font-size:15px;margin:4px 0}
+.lvl .d{color:var(--mute);font-size:12px;min-height:36px}
+.lvl .s{color:var(--gold);font-size:12px;margin-top:6px}
+.slots .sl{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--panel2)}
+.slots .sl .no{font:900 22px var(--font);color:var(--gold);text-align:center}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.keys kbd,kbd{background:#0d1426;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:12px Consolas,monospace;color:var(--gold)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3658;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
+/* ---------- svg live-only ---------- */
+.node{cursor:grab}
+.node.sel .nd-bg{stroke:#fff!important;stroke-width:3;filter:drop-shadow(0 0 8px #8fb3ff)}
+.node.over .nd-bg{stroke:#ff4d4d!important;animation:overP 1s infinite}
+@keyframes overP{50%{filter:drop-shadow(0 0 10px #ff2d2d)}}
+.node.orphan .nd-bg{stroke-dasharray:6 4}
+.node.dim,.lk.dim{opacity:.14}
+.node.flash .nd-bg{animation:flash .9s 2}
+@keyframes flash{50%{stroke:#ffd166;stroke-width:5;filter:drop-shadow(0 0 14px #ffd166)}}
+.node.tgt-ok .nd-bg{stroke:#4cd964!important;stroke-width:4}
+.node.tgt-bad .nd-bg{stroke:#ff4d4d!important;stroke-width:4}
+.port-out{fill:#0d1426;stroke:#9fb3d9;stroke-width:2;cursor:crosshair}
+.port-out:hover{fill:#ffd166;stroke:#ffd166}
+.port-in{fill:#0d1426;stroke:#56658a;stroke-width:1.5;pointer-events:none}
+.lk-hit{fill:none;stroke:transparent;stroke-width:12;cursor:pointer}
+.lk.flow .lk-line{stroke-dasharray:8 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.lk.hl .lk-line{stroke-width:3.4;filter:drop-shadow(0 0 4px currentColor)}
+.lk.sel .lk-line{stroke-width:5;filter:drop-shadow(0 0 6px #fff)}
+#tmp{fill:none;stroke:#ffd166;stroke-width:2.5;stroke-dasharray:6 5;pointer-events:none;vector-effect:non-scaling-stroke}
+#boxsel{fill:#5b8cff22;stroke:#5b8cff;stroke-dasharray:5 4;pointer-events:none;vector-effect:non-scaling-stroke}
+/* ---------- 平面圖 ---------- */
+#app.plan .arch-only{display:none}
+#app.plan #modehint{top:96px}
+#modesw{display:flex;flex:none;background:#0f1730e6;border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+#modesw button{border:none;background:none;padding:5px 12px;font-weight:700}
+#modesw button.on{background:linear-gradient(180deg,#3e6cf0,#2b4fc4);box-shadow:0 0 12px -3px #5b8cff}
+#floorbar{position:absolute;top:52px;left:10px;right:10px;display:none;gap:5px;align-items:center;flex-wrap:wrap}
+#app.plan #floorbar{display:flex}
+#floorbar>button{background:#0f1730e6}
+#fl-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.ft{position:relative;background:#0f1730e6;padding:5px 11px 7px;font-weight:700;overflow:hidden}
+.ft small{font-weight:400;margin-left:4px}
+.ft.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px -3px var(--gold)}
+.ft i{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#4cd964,#2fb3ff)}
+.ft.done i{background:var(--gold)}
+#tray{position:absolute;top:96px;left:10px;width:214px;max-height:calc(100% - 290px);display:none;flex-direction:column;background:#0f1730ee;border:1px solid var(--line);border-radius:10px}
+#app.plan #tray{display:flex}
+#tray .th{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+#tray .th small{display:block;color:var(--mute);font-size:11px}
+#tray .tl{overflow:auto;padding:4px 6px 8px}
+#tray.min .tl{display:none}
+#tray .tg{font-size:11px;color:var(--mute);margin:8px 4px 3px}
+.ti{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:grab;font-size:12px;border:1px solid transparent}
+.ti:hover{background:#22305a}
+.ti.act{border-color:var(--gold);background:#3b2b05}
+.ti small{margin-left:auto}
+#scalebar{position:absolute;left:10px;bottom:132px;display:none;background:#0f1730e6;border:1px solid var(--line);border-radius:8px;padding:4px 10px 3px;font-size:11px;color:var(--mute)}
+#scalebar i{display:block;height:6px;border:2px solid #e8eefc;border-top:none;margin-bottom:2px}
+#app.plan #scalebar.on{display:block}
+.pin{cursor:grab}
+.pin .pin-bg{fill:#101a30;stroke-width:3}
+.pin.sel .pin-bg{stroke:#fff!important;filter:drop-shadow(0 0 7px #8fb3ff)}
+.pin.over .pin-bg{stroke:#ff4d4d!important;animation:overP 1s infinite}
+.pin.orphan .pin-bg{stroke-dasharray:5 3}
+.pin.far .pin-ring{display:block}
+.pin .pin-ring{display:none;fill:none;stroke:#ffb020;stroke-width:2;stroke-dasharray:4 3}
+.pin.flash .pin-bg{animation:flash .9s 2}
+.pin.tgt-ok .pin-bg{stroke:#4cd964!important;stroke-width:5}
+.pin.tgt-bad .pin-bg{stroke:#ff4d4d!important;stroke-width:5}
+#svg.nolbl .pin-lb{display:none}
+.pl-line{fill:none;stroke-width:1.8;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.85}
+.pl-line.hl{stroke-width:3.5;opacity:1;stroke-dasharray:none}
+#svg.nolines #pl-links{display:none}
+.pl-inv{filter:invert(1) hue-rotate(180deg) brightness(.92)}
+.pl-frame{fill:#fff;stroke:#3a4a70;stroke-width:2;vector-effect:non-scaling-stroke}
+.pl-frame.inv{fill:#0b0f1a}
+.pl-empty{fill:#0f1830;stroke:#3a4a70;stroke-width:2;stroke-dasharray:10 8;vector-effect:non-scaling-stroke}
+.pl-hint{fill:#56658a;font:700 110px "Microsoft JhengHei",sans-serif}
+.cal-pt{fill:#ffd166;stroke:#000;stroke-width:1;vector-effect:non-scaling-stroke}
+.cal-ln{stroke:#ffd166;stroke-width:2.5;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+#ghost{opacity:.55;pointer-events:none}
+/* ---------- 觸控 ---------- */
+#modehint .hx{margin-left:10px;padding:1px 8px;border-radius:6px;background:var(--gold);color:#3b2b05;cursor:pointer}
+#modehint{cursor:default}
+.touch #modehint{cursor:pointer;padding:7px 12px;max-width:calc(100% - 20px)}
+#mact{position:absolute;right:10px;top:42px;display:none;flex-direction:column;gap:6px;z-index:5}
+.touch #mact{display:flex}
+#mact button{width:46px;height:46px;padding:0;border-radius:12px;background:#0f1730ee;font-size:19px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#mact button small{font-size:9px;color:var(--mute);margin-top:2px}
+#mact button.on{background:#25407a;border-color:var(--gold);box-shadow:0 0 10px -2px var(--gold)}
+#mact button.on small{color:var(--gold)}
+#mact button[hidden]{display:none}
+.touch .port-out{r:11px}
+.touch #ctx button,.touch #spawn #sp-list div{padding:11px 12px}
+.touch #tray .ti{padding:8px 6px}
+#mnav,#b-menu{display:none}
+/* ---------- 手機版面 ---------- */
+@media (max-width:760px){
+  #app{grid-template-rows:calc(48px + env(safe-area-inset-top)) 1fr calc(58px + env(safe-area-inset-bottom));grid-template-columns:1fr}
+  #top{grid-column:1;padding:env(safe-area-inset-top) 8px 0;gap:6px}
+  #top>*:not(#b-menu):not(#pname):not(#b-undo):not(#b-redo):not(#player){display:none!important}
+  #b-menu{display:block;font-size:18px;padding:4px 10px}
+  #pname{flex:1;width:auto;min-width:0}
+  #top button{padding:6px 10px}
+  #player{padding:4px 8px;gap:0}#player .ttl,#player .xp{display:none}
+  #stage{grid-row:2}
+  #left,#right{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));height:min(62dvh,560px);z-index:40;border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0;
+    transform:translateY(110%);transition:transform .22s ease;box-shadow:0 -10px 40px #000a;visibility:hidden}
+  #left.sheet,#right.sheet{transform:none;visibility:visible}
+  #left::before,#right::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:#3a4a72;margin:7px auto 0;flex:none}
+  #tabs,.phint,.rsz{display:none}
+  .pgrid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+  .pcard{padding:8px 7px}
+  #mnav{display:flex;grid-row:3;background:linear-gradient(0deg,#10182c,#141d35);border-top:1px solid var(--line);padding:0 2px env(safe-area-inset-bottom);z-index:45}
+  #mnav button{flex:1;border:none;background:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:19px;padding:0;position:relative;min-width:0}
+  #mnav button small{font-size:10px;color:var(--mute)}
+  #mnav button.on{color:var(--gold)}#mnav button.on small{color:var(--gold)}
+  #mnav .bd{position:absolute;top:5px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:10px;border-radius:8px;padding:0 5px;line-height:15px}
+  #mnav .bd.sel{background:var(--accent)}
+  #modesw,#legend,#minimap,#hotbar,#hud>span:first-child,#cnt{display:none!important}
+  #hudrow{left:8px;right:8px;top:6px}
+  #hud{gap:8px;padding:4px 10px;font-size:12px;margin:0}
+  #hud .hp{width:56px}
+  #zoomlbl{top:auto;bottom:10px;right:10px}
+  #mact{top:52px;right:8px}
+  #app.plan #mact{top:auto;bottom:44px}
+  #floorbar{top:44px;left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #floorbar::-webkit-scrollbar{display:none}
+  #floorbar>*{flex:none}
+  #tray{width:168px;left:8px}
+  #tray .th small{display:none}
+  #scalebar{bottom:10px;left:8px}
+  #app.plan #scalebar.on~#zoomlbl{bottom:10px}
+  #toasts{left:60px;right:60px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));align-items:center;flex-direction:column-reverse}
+  #banner .b1{font-size:36px}#banner .b2{font-size:16px}
+  #goal{max-width:calc(100% - 76px);left:calc(50% - 30px);font-size:11.5px;padding:4px 10px 4px 8px;gap:6px}#goal .gp{width:36px}
+  #app.plan #goal{left:auto;right:8px;max-width:calc(100% - 192px)}
+  #modal .box{width:calc(100% - 16px);padding:14px;max-height:calc(100dvh - 30px)}
+  .cols{grid-template-columns:1fr;gap:8px}
+  .lvls{grid-template-columns:1fr 1fr;gap:8px}
+  .slots .sl{grid-template-columns:30px 1fr;}.slots .sl>div:last-child{grid-column:1/3;justify-content:flex-end}
+  .keys{font-size:12px}
+  input,select,textarea{font-size:16px}
+  #spawn{width:min(300px,calc(100vw - 16px))}
+}
+.mmenu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.mmenu button{padding:12px 8px;text-align:left;white-space:normal;line-height:1.3}
+.mmenu h4{grid-column:1/3;margin:8px 0 0}
+#mm-res div{padding:9px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+</style>
+<style id="dcss"></style>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="架構圖工坊">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<style>
+.pwabar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:96;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100vw - 24px);background:#18223a;border:1px solid #ffd166;border-radius:12px;padding:8px 10px 8px 14px;box-shadow:0 8px 24px #000a;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="b-menu" title="選單">☰</button>
+    <div id="brand">⚡ 電氣<b>架構圖工坊</b></div>
+    <input id="pname" title="專案名稱" spellcheck="false">
+    <div class="sep"></div>
+    <button id="b-new" title="選擇關卡範本或開新圖">🎮 新關卡</button>
+    <button id="b-slots" title="存檔槽（Ctrl+S 存到目前的槽）">💾 存檔槽</button>
+    <button id="b-open" title="開啟 JSON 檔">📂 開啟</button>
+    <div class="drop"><button id="b-exp">⬇ 匯出 ▾</button>
+      <div class="drop-menu" id="m-exp">
+        <button data-x="png-l">🖼 架構圖 PNG（白底，出圖用）</button>
+        <button data-x="png-d">🌙 架構圖 PNG（深色）</button>
+        <button data-x="svg-l">📐 SVG 向量圖（白底）</button>
+        <button data-x="plan-png">🗺 平面圖 PNG（目前樓層）</button>
+        <button data-x="plan-svg">🗺 平面圖 SVG（目前樓層）</button>
+        <button data-x="json">💾 專案 JSON（可再開啟）</button>
+        <button data-x="csv">📊 數量統計 CSV（Excel）</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <button id="b-undo" title="復原 Ctrl+Z">↶</button>
+    <button id="b-redo" title="重做 Ctrl+Y">↷</button>
+    <button class="arch-only" id="b-layout" title="一鍵整隊：自動排版（L）">🧹 整隊</button>
+    <button class="arch-only" id="b-auto" title="新增、連線、刪除後自動重新排版">自動整隊</button>
+    <button class="arch-only" id="b-curve" title="連線畫法：直角／曲線">直角線</button>
+    <button class="arch-only" id="b-flow" title="連線流動動畫">流動</button>
+    <select class="arch-only" id="floorf" title="樓層篩選：只亮出這一層"></select>
+    <div class="drop"><input id="find" placeholder="🔍 找設備 (Ctrl+F)" spellcheck="false"><div id="findres"></div></div>
+    <button id="b-sound" title="音效（M）">🔊</button>
+    <button id="b-fx" title="遊戲特效：開＝經驗值飄字、火花、橫幅；關＝專注模式（經驗值與任務照常）">✨</button>
+    <button id="b-help" title="操作說明（H）">❓</button>
+    <div id="player" title="經驗值：放置、連線、清除問題、完成任務都會累積">
+      <div class="lv" id="pl-lv">Lv.1</div>
+      <div><div class="ttl" id="pl-ttl">見習生</div><div class="xp"><i id="pl-xp"></i></div></div>
+    </div>
+  </header>
+
+  <aside id="left">
+    <div class="hd">
+      <div class="t">🧰 裝備庫</div>
+      <input id="palq" placeholder="搜尋設備…" spellcheck="false">
+      <div class="phint" style="color:var(--mute);font-size:11px;margin-top:6px">點一下＝放置／接到選取的設備下面<br>拖到畫布或設備上；拖到下方快捷列可設定 1–0 鍵</div>
+    </div>
+    <div id="pal"></div>
+  </aside>
+
+  <main id="stage">
+    <svg id="svg">
+      <g id="vp"><g id="g-arch"><g id="g-links"></g><g id="g-nodes"></g></g><g id="g-plan" style="display:none"><g id="pl-bg"></g><g id="pl-links"></g><g id="pl-pins"></g><g id="pl-calg"></g></g><g id="g-over"><path id="tmp" d="" style="display:none"/><rect id="boxsel" style="display:none"/><g id="ghost" style="display:none"></g></g></g>
+    </svg>
+    <div id="hud" data-move="1">
+      <span>❤ 架構健康度</span><div class="hp"><i id="hp"></i></div><b id="hpv">100%</b>
+      <span class="stars" id="stars">☆☆☆</span>
+      <span class="mon" id="mon" title="問題怪：未接上層、通道超載、迴圈…點一下看清單">👾 0</span>
+      <span style="color:var(--mute)" id="cnt">0 節點 · 0 連線</span>
+      <span id="dep" title="已經放上平面圖的設備／全部設備">📍 0/0</span>
+    </div>
+    <div id="hudrow"><div id="modesw"><button id="ms-arch" class="on" title="架構圖（Tab 切換）">🧬 架構圖</button><button id="ms-plan" title="平面圖（Tab 切換）">🗺 平面圖</button></div><div id="hud-slot"></div></div>
+    <div id="floorbar"><div id="fl-tabs"></div><div style="flex:1"></div>
+      <button id="pl-load" title="載入這層的平面圖圖片（PNG、JPG）；也可以直接拖進來或 Ctrl+V 貼上">🖼 載入底圖</button>
+      <button id="pl-cal" title="點兩點、輸入實際距離，設定比例尺（用來估算線長）">📏 比例尺</button>
+      <button id="pl-inv" title="底圖反白（深色畫面比較好看；出圖一律白底）">反白</button>
+      <button id="pl-lbl" title="顯示設備名稱">標籤</button>
+      <button id="pl-lines" title="顯示設備和上層之間的連線">連線</button>
+      <button id="pl-del" class="danger" title="移除這層的底圖（設備位置會保留）">🗑</button>
+    </div>
+    <div id="tray"></div>
+    <div id="scalebar"><i></i><span></span></div>
+    <div id="modehint"></div>
+    <div id="combo"></div>
+    <div id="goal" title="下一步要做什麼；點一下帶你過去"></div>
+    <div id="legend"></div>
+    <div id="zoomlbl">100%</div>
+    <div id="hotbar"></div>
+    <canvas id="minimap" width="340" height="220"></canvas>
+    <div id="mact">
+      <button id="ma-add" title="新增設備">＋<small>新增</small></button>
+      <button id="ma-link" title="連線工具">🔗<small>連線</small></button>
+      <button id="ma-multi" title="多選工具">☑<small>多選</small></button>
+      <button id="ma-del" title="刪除／移出選取的設備" hidden>🗑<small>刪除</small></button>
+      <button id="ma-fit" title="全部顯示">⤢<small>全覽</small></button>
+    </div>
+  </main>
+
+  <aside id="right">
+    <div id="tabs">
+      <button data-t="prop" class="on">📋 屬性</button>
+      <button data-t="quest">🗡 任務<span class="bd" id="bd-q" style="display:none"></span></button>
+      <button data-t="iss">👾 問題<span class="bd" id="bd-i" style="display:none"></span></button>
+      <button data-t="stat">🎒 統計</button>
+    </div>
+    <div class="tab on" id="tab-prop"></div>
+    <div class="tab" id="tab-quest"></div>
+    <div class="tab" id="tab-iss"></div>
+    <div class="tab" id="tab-stat"></div>
+  </aside>
+  <nav id="mnav">
+    <button data-n="pal">🧰<small>裝備</small></button>
+    <button data-n="mode" id="mn-mode">🗺<small>平面圖</small></button>
+    <button data-n="prop">📋<small>屬性</small><span class="bd sel" id="mn-sel" style="display:none"></span></button>
+    <button data-n="quest">🗡<small>任務</small><span class="bd" id="mn-q" style="display:none"></span></button>
+    <button data-n="iss">👾<small>問題</small><span class="bd" id="mn-i" style="display:none"></span></button>
+    <button data-n="stat">🎒<small>統計</small></button>
+  </nav>
+</div>
+
+<div id="spawn"></div>
+<div id="ctx"></div>
+<div id="toasts"></div>
+<div id="banner"><div class="b1"></div><div class="b2"></div></div>
+<div id="modal"><div class="box"></div></div>
+<input type="file" id="file" accept=".json,application/json" style="display:none">
+<input type="file" id="imgfile" accept="image/*" style="display:none">
+
+<script>
+const isPhone=()=>innerWidth<=760;
+let IS_TOUCH=matchMedia('(pointer:coarse)').matches; // 依最後一次的輸入方式自動切換
+addEventListener('pointerdown',e=>{IS_TOUCH=e.pointerType==='touch';document.documentElement.classList.toggle('touch',IS_TOUCH);},true);
+if(IS_TOUCH)document.documentElement.classList.add('touch');
+'use strict';
+/* =====================================================================
+   資料定義：訊號、子系統、稀有度、設備類型
+   ===================================================================== */
+const SIG={
+  P:{name:'電源',color:'#ff5d5d'},
+  C:{name:'控制',color:'#ffa53a'},
+  S:{name:'類比',color:'#4cd964'},
+  N:{name:'通訊',color:'#3fa7ff'},
+  E:{name:'網路',color:'#b57bff'},
+  F:{name:'光纖',color:'#22d3d3'},
+  H:{name:'影音',color:'#ff8cc6'},
+};
+const SUBS={
+  core:{name:'中央監控',color:'#ffd166'},
+  net:{name:'網路',color:'#b57bff'},
+  bas:{name:'空調 BAS',color:'#4cd964'},
+  pwr:{name:'電力監控',color:'#ff6b6b'},
+  lgt:{name:'照明',color:'#ffe066'},
+  cctv:{name:'監視 CCTV',color:'#4dabf7'},
+  acs:{name:'門禁',color:'#38d9a9'},
+  fire:{name:'消防',color:'#ff8787'},
+  wtr:{name:'給排水',color:'#66d9e8'},
+  icm:{name:'對講',color:'#f783ac'},
+  sec:{name:'保全／求救',color:'#ffa94d'},
+  env:{name:'環境監測',color:'#a9e34b'},
+  park:{name:'停車管制',color:'#e599f7'},
+  av:{name:'影音顯示',color:'#5c7cfa'},
+  misc:{name:'其他',color:'#adb5bd'},
+};
+// tier 0=最上層 … 5=現場設備
+const RARITY=[
+  {name:'傳說',color:'#ffb703'},{name:'史詩',color:'#c08bff'},{name:'史詩',color:'#c08bff'},
+  {name:'稀有',color:'#4dabf7'},{name:'精良',color:'#38d9a9'},{name:'普通',color:'#7a89a8'}];
+// k,名稱,代號,圖示,子系統,tier,上行可用訊號,下行通道容量,搜尋別名
+// 訊號對照型錄：DI/DO＝C 控制、AI/AO＝S 類比、串接＝N 通訊、Cat.6＝E 網路、光纖＝F、HDMI＝H 影音、電源＝P
+const TYPES=[
+  ['server','監控主機','SRV','🖥️','core',0,[],{E:8,H:2},'主機 中央監控主機 AI辨識主機 工地管理主機 資訊收集主機 server 機架式'],
+  ['ws','監控工作站','WS','💻','core',1,['E'],{H:2},'工作站 副機 中央監控副機 桌上型 電腦'],
+  ['rtr','路由器','RTR','🌐','net',1,['E','F'],{E:4},'4G VPN 路由器 router 對外網路'],
+  ['core','核心交換器','CSW','🔀','net',1,['F','E'],{F:12,E:24},'光纖交換器 32 port'],
+  ['fsw','樓層交換器','SW','🔌','net',2,['F','E'],{E:24},'交換器 8埠 24 port switch'],
+  ['poe','PoE 交換器','PSW','⚡','net',2,['F','E'],{E:16},'POE port switch GS1350'],
+  ['odf','光纖收容箱','ODF','🗄️','net',2,['F'],{F:24},'光纖配線箱 patch panel'],
+  ['gw','通訊閘道器','GW','📡','net',3,['E'],{N:32},'gateway 串列 轉 網路 modbus tGW 網路擴充 modbus擴充'],
+  ['icm','對講管理總機','ICM','☎️','icm',2,['E'],{},'保全對講管理主機 管理室 總機'],
+  ['nvr','NVR 錄影主機','NVR','📼','cctv',2,['E'],{E:32,H:2},'數位監視錄放影機 影像管理主機 監視系統管理主機 錄影'],
+  ['ups','不斷電 UPS','UPS','🔋','pwr',2,['N'],{P:16},'UPS 不斷電 在線互動式'],
+  ['pdu','電源分配器 PDU','PDU','🗃️','pwr',3,['P'],{P:8},'PDU 電源插座 排插 8孔 12孔'],
+  ['ddc','DDC 控制器','DDC','🎛️','bas',3,['E','N'],{S:8,C:16,N:32}],
+  ['vrfc','空調集中控制器','VRC','🕹️','bas',3,['E'],{N:64},'集中控制器 變頻多聯 VRV VRF 空調閘道 DAIKIN 空調'],
+  ['plc','電力監控 PLC','PLC','🏭','pwr',3,['E'],{N:32,C:16}],
+  ['lcp','照明控制器','LCP','🎚️','lgt',3,['E','N'],{C:24,N:64},'二線控 DP-NEX Lite-Puter 照明主機'],
+  ['acc','門禁控制器','ACC','🛂','acs',3,['E'],{N:8,C:16},'門禁主機 門禁系統控制主機'],
+  ['alm','防盜主機','ALM','🛡️','sec',3,['E','N'],{C:16},'防盜 保全主機'],
+  ['pkc','停車管制主機','PKC','🅿️','park',3,['E'],{C:16,N:8,E:4},'停車號誌主機 停管 停車場'],
+  ['kvm','KVM 切換器','KVM','⌨️','av',3,['H'],{H:2},'KVM 電腦切換器'],
+  ['vc','視訊會議主機','VC','🎥','av',3,['E'],{H:2},'視訊會議 會議'],
+  ['ipu','室內對講主機','IPU','🏠','icm',4,['E'],{C:5},'室內彩色影視對講 住戶 分機'],
+  ['lobby','大門口對講機','LDS','🏢','icm',4,['E'],{C:2},'住戶大門口 門口機 社區大門 室外彩色影視對講門口機 數位門口機'],
+  ['face','人臉辨識機','FACE','🙂','acs',4,['E'],{C:1},'人臉辨識一體機 臉辨 口罩 人員管制'],
+  ['mbx','信箱控制模組','MBX','📬','acs',4,['N'],{C:16},'信箱 郵件 智慧信箱'],
+  ['elc','電梯樓層控制器','ELC','🔼','acs',4,['N'],{N:4},'電梯 樓層管制'],
+  ['fap','火警受信總機','FAP','🚨','fire',3,['E','N'],{N:250,C:16},'消防受信總機 火警總機'],
+  ['io','IO 擴充模組','IO','🧩','bas',4,['N','E'],{S:8,C:8},'DI DO AI AO 模組 遠端IO FATEK FBs PET ICP DAS IO串接'],
+  ['ahu','空調箱 AHU','AHU','🌬️','bas',4,['N','C'],{S:8,C:8}],
+  ['vrfo','VRF 室外機','ODU','🔄','bas',4,['N'],{N:16},'變頻多聯式室外機 室外機 VRV RM'],
+  ['lmod','照明控制模組','LM','💠','lgt',4,['N'],{C:8,S:4},'二線控 二線式 ED8 ED4 DM4 調光 Lite-Puter'],
+  ['hsp','HDMI 分配器','HSP','🔱','av',4,['H'],{H:2},'HDMI splitter 分配器'],
+  ['hext','HDMI 延長器','HEX','➰','av',4,['H','E'],{H:1},'HDMI extender CAT6 延長 發射端 接收端'],
+  ['dev','自訂設備','DEV','📦','misc',4,['N','C','S','E','P','H','F'],{N:8,C:8,S:8,E:8,P:8}],
+  ['ts','溫度感測器','TS','🌡️','bas',5,['S','N'],{},'溫度'],
+  ['ht','溫濕度感測器','HT','💧','bas',5,['S','N'],{},'溫濕度偵測器'],
+  ['co2','CO₂ 感測器','CO2','🌫️','bas',5,['S','N'],{},'二氧化碳 CO2 溫濕度'],
+  ['dmp','風門致動器','DA','🌀','bas',5,['S','C'],{}],
+  ['fcu','風機盤管 FCU','FCU','❄️','bas',5,['N','C'],{},'室內機 變頻多聯式 FS VRF VRV'],
+  ['erv','全熱交換機','ERV','♻️','bas',5,['N','C'],{},'全熱交換 換氣 AEX'],
+  ['fan','風機','FAN','🎐','bas',5,['C'],{},'進排氣風機 導流式風機 噴流機 排風機 送風機'],
+  ['pm','數位電錶','PM','📟','pwr',5,['N'],{},'電表 電錶 RISH PA60 SINEAX VMR'],
+  ['cb','斷路器狀態','CB','🔧','pwr',5,['C'],{}],
+  ['gen','發電機','GEN','⚙️','pwr',5,['C','N'],{},'發電機 GP 緊急發電'],
+  ['lamp','照明迴路','LC','💡','lgt',5,['C','N'],{},'燈具 LED 感應燈'],
+  ['cam','IP 攝影機','CAM','📷','cctv',5,['E'],{},'網路攝影機 半球 紅外線 室外 全功能 快速球 收音 隱藏式 槍型 魚眼 球型 電梯'],
+  ['mon','顯示器','MON','📺','av',5,['H'],{},'液晶顯示器 螢幕 電視 監視系統螢幕 桌上型螢幕 電視牆'],
+  ['proj','投影機','PJ','📽️','av',5,['H','E','C'],{},'電動投影機 投影'],
+  ['scr','電動布幕','SCR','🎞️','av',5,['C'],{},'布幕 投影幕'],
+  ['ap','無線基地台','AP','📶','net',5,['E'],{},'無線網路 WiFi access point 無線網路分享器'],
+  ['psp','PoE 分離器','PSP','⛓️','net',5,['E'],{},'POE分離器 splitter'],
+  ['ds','門口子機','DS','🚪','icm',5,['E'],{},'影視對講門口子機 玄關'],
+  ['reader','讀卡機','RD','💳','acs',5,['N','C','E'],{},'感應式 門禁 信箱讀卡機 電梯讀卡機 郵件通知 顯示型'],
+  ['lock','電磁鎖','EL','🔒','acs',5,['C','P'],{},'門禁電鎖 電鎖 磁力鎖 磁卡鎖 門位偵測'],
+  ['btn','開門按鈕','EB','🔘','acs',5,['C'],{},'非接觸式 出門按鈕 紅外線感應開門器'],
+  ['turn','三叉通關機','TRN','🚶','acs',5,['C'],{},'通關機 閘門 人員管制 turnstile'],
+  ['mag','磁簧開關','MS','🧲','sec',5,['C'],{},'門窗 水箱蓋 開關 DI 鐵捲門 防盜磁簧 隱 明'],
+  ['pir','PIR 偵測器','PIR','👁️','sec',5,['C'],{},'紅外線 人體 空間偵測'],
+  ['sos','緊急求救按鈕','SOS','🆘','sec',5,['C'],{},'求救 壓扣 防水 緊急壓扣 廁所'],
+  ['sosi','求救對講機','SOI','📞','sec',5,['E'],{},'緊急求救對講機 防水 緊急影視對講機'],
+  ['bz','閃光蜂鳴器','BZ','📢','sec',5,['C'],{},'閃光蜂鳴喇叭 閃光喇叭 閃光警示蜂鳴器 警報 DO'],
+  ['aed','AED','AED','❤️','sec',5,['C'],{},'落地型 電擊器'],
+  ['co','一氧化碳偵測器','CO','💨','env',5,['S','N'],{},'CO 一氧化碳 停車場'],
+  ['aq','空氣品質偵測器','AQ','🍃','env',5,['S','N'],{},'空品 PM2.5 IAQ iAeris 多合一'],
+  ['gas','瓦斯偵測器','GAS','♨️','env',5,['C'],{},'瓦斯 漏氣'],
+  ['eq','地震感測器','EQ','📳','env',5,['E','C'],{},'地震 震度 地震感知器'],
+  ['wx','小型氣象站','WX','🌦️','env',5,['S','N'],{},'氣象 風速 雨量'],
+  ['sign','資訊看板','SIGN','📰','env',5,['E','N','S'],{},'多媒體看板 空氣品質看板 固定式 活動式 數位看板 LED字幕機 車數'],
+  ['sd','偵煙探測器','SD','🔥','fire',5,['N','C'],{},'偵煙'],
+  ['hd','熱探測器','HD','🔆','fire',5,['N','C'],{},'差動 定溫 探測器'],
+  ['mp','手動報警機','MP','🔔','fire',5,['N','C'],{}],
+  ['fpump','消防泵','FP','🚒','fire',5,['C','N'],{},'泡沫泵 採水泵 消防幫浦'],
+  ['smk','排煙設備','SMK','🌪️','fire',5,['C'],{},'排煙推桿 排煙閘門 排煙機'],
+  ['pump','水泵','PU','💦','wtr',5,['C','N'],{},'泵浦 雨水泵浦 揚水 污水 雨水排放泵'],
+  ['lvl','水位計','LS','📏','wtr',5,['S','C'],{},'浮球 液位開關 電纜浮球 水箱 廢水坑 電梯機坑 水位偵測'],
+  ['leak','漏水偵測器','LD','🌊','wtr',5,['C'],{},'漏水 淹水 積水'],
+  ['oil','油位偵測器','OL','🛢️','wtr',5,['S','N'],{},'油位 油槽 發電機 油位浮球'],
+  ['wq','水環境感測器','WQ','🧪','wtr',5,['C','S','N'],{},'水環境感測點 水質'],
+  ['wm','智慧水表','WM','🚰','wtr',5,['N','C','S'],{},'水表 水錶'],
+  ['gate','車道柵欄機','BAR','🚧','park',5,['C'],{},'柵欄機 阻車柵 電動阻車柵 柵欄'],
+  ['loop','車輛偵測器','VD','🚗','park',5,['C'],{},'感應線圈 地感 車輛偵測'],
+  ['lpr','車牌辨識攝影機','LPR','🚘','park',5,['E'],{},'車牌辨識 LPR'],
+  ['plt','車道號誌燈','PL','🚦','park',5,['C'],{},'LED紅綠燈 旋轉警示燈 出車警示燈 滿車指示燈'],
+  ['lift','電梯','LIFT','⏫','misc',5,['C','S','N'],{},'電梯 崇友 昇降機'],
+  ['bp','血壓計','BP','🩺','misc',5,['C'],{},'隧道式血壓計 健康'],
+].map((a,i)=>({k:a[0],name:a[1],code:a[2],icon:a[3],sub:a[4],tier:a[5],up:a[6],acc:a[7],kw:a[8]||'',idx:i}));
+const TY=Object.fromEntries(TYPES.map(t=>[t.k,t]));
+const NW=176,NH=64,GAPX=26,GAPY=84,GRID=8,BUS_MIN=3;
+const FORMAT='elec-arch-quest/1';
+
+/* =====================================================================
+   小工具
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const T=n=>TY[n.t]||TY.dev;
+// 這台設備實際的通道數：類型預設值，n.acc 有填的訊號就用逐台設定
+const ACC=n=>{const a=T(n).acc;if(!n.acc)return a;const r={...a};for(const k in n.acc)if(k in a)r[k]=n.acc[k];return r;};
+const snapv=v=>Math.round(v/GRID)*GRID;
+function tw(s,fs){let w=0;for(const ch of String(s))w+=/[\u0000-ɏ]/.test(ch)?fs*0.58:fs;return w;}
+function trunc(s,max,fs){s=String(s??'');if(tw(s,fs)<=max)return s;let o='';for(const ch of s){if(tw(o+ch+'…',fs)>max)break;o+=ch;}return o+'…';}
+function floorColor(f){const i=P.floors.indexOf(f);if(i<0)return '#56658a';return `hsl(${(i*53+200)%360} 55% 42%)`;}
+const natCmp=(a,b)=>String(a).localeCompare(String(b),'zh-Hant',{numeric:true});
+
+/* =====================================================================
+   狀態
+   ===================================================================== */
+const DEF_FLOORS=['B1','1F','2F','3F','4F','RF'];
+const DEF_MAXLEN={E:90,N:1200,S:0,C:0,P:0,F:0,H:15};
+function blankProject(name='新的架構圖'){return{format:FORMAT,name,floors:[...DEF_FLOORS],nodes:[],links:[],plans:{},meta:{layoutUsed:false,exported:false,qbase:[],maxLen:{...DEF_MAXLEN}}};}
+let P=blankProject();
+let sel=new Set(),selLink=null,floorF='';
+let view={x:120,y:90,k:1};
+let byId={},outBy={},inBy={},BUSC=new Set();
+let STATUS={},ISSUES=[],HEALTH=100;
+let nodeEl={},linkEl={};
+let placeType=null,clip=null,lastWorld={x:0,y:0};
+let undoS=[],redoS=[];
+let slotNo=1;
+var LS_OFF=false;
+// 平面圖狀態：mode＝目前畫面；planFloor＝平面圖顯示的樓層；views＝各畫面的視角
+let mode='arch',planFloor='',views={arch:null,plan:{}};
+let pinEl={},plineEl={},placeNodeId=null,planTool=null,calPts=[];
+let LEN={},FAR=new Set();
+
+// 瀏覽器記憶：某些環境（受限的預覽、隱私模式）不允許存取，就改用暫存記憶
+const LS=(()=>{try{const k='__aq_t';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);return window.localStorage;}
+  catch(e){const m=new Map();LS_OFF=true;return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}})();
+let prof={xp:0,sound:true,hotbar:['ddc','ts','ht','dmp','fsw','cam','reader','lock','pm','sd'],seenHelp:false,auto:true,curve:false,flow:true,qdone:{},planInv:true,planLbl:true,planLines:true,trayMin:false,fx:true};
+try{Object.assign(prof,JSON.parse(LS.getItem('aq-profile')||'{}'));}catch(e){}
+function saveProf(){try{LS.setItem('aq-profile',JSON.stringify(prof));}catch(e){}}
+// 專案存在 IndexedDB（底圖可能好幾 MB，localStorage 放不下）；不能用時改用暫存記憶
+const IDB=(()=>{
+  let dbp=null;const mem=new Map();let off=false;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('elec-arch-quest',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));
+  const run=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',m);const rq=fn(t.objectStore('kv'));
+    t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));
+  const wrap=(m,fn,memfn)=>off?Promise.resolve(memfn()):run(m,fn).catch(e=>{if(e&&e.name==='QuotaExceededError')throw e;off=true;LS_OFF=true;return memfn();});
+  return{
+    get:k=>wrap('readonly',st=>st.get(k),()=>mem.get(k)),
+    set:(k,v)=>wrap('readwrite',st=>st.put(v,k),()=>{mem.set(k,v);}),
+    del:k=>wrap('readwrite',st=>st.delete(k),()=>{mem.delete(k);}),
+    get off(){return off;}};
+})();
+
+/* =====================================================================
+   索引與檢查
+   ===================================================================== */
+function reindex(){
+  byId={};outBy={};inBy={};BUSC=new Set();
+  P.nodes.forEach(n=>byId[n.id]=n);
+  P.links=P.links.filter(l=>byId[l.a]&&byId[l.b]);
+  P.links.forEach(l=>{(outBy[l.a]=outBy[l.a]||[]).push(l);(inBy[l.b]=inBy[l.b]||[]).push(l);});
+  // 同一台上層下有 3 台以上「末端設備」時，末端設備直排成匯流排（省寬度）
+  for(const id in outBy){
+    const leaves=outBy[id].filter(l=>!outBy[l.b]);
+    if(leaves.length>=BUS_MIN)leaves.forEach(l=>BUSC.add(l.b));
+  }
+}
+function used(pid,s){let c=0;for(const l of P.links)if(l.a===pid&&l.s===s)c++;return c;}
+function pickSignal(a,b){
+  const ta=ACC(a),tb=T(b);const ok=tb.up.filter(s=>ta[s]);
+  if(!ok.length)return null;
+  return ok.find(s=>used(a.id,s)<ta[s])||ok[0];
+}
+function isAncestor(anc,id){ // anc 是否為 id 的上層（任何一層）
+  const seen=new Set(),st=[id];
+  while(st.length){const x=st.pop();if(x===anc)return true;if(seen.has(x))continue;seen.add(x);
+    for(const l of P.links)if(l.b===x)st.push(l.a);}
+  return false;
+}
+function linkCheck(a,b){
+  if(a.id===b.id)return{err:'不能連到自己'};
+  if(P.links.some(l=>(l.a===a.id&&l.b===b.id)||(l.a===b.id&&l.b===a.id)))return{err:'這兩台已經連過了'};
+  if(!T(b).up.length)return{err:`「${T(b).name}」是最上層設備，不能接到別人下面`};
+  if(isAncestor(b.id,a.id))return{err:'這樣會形成迴圈'};
+  const s=pickSignal(a,b);
+  if(!s)return{err:`「${T(a).name}」沒有「${T(b).name}」能用的通道（需要 ${T(b).up.map(x=>SIG[x].name).join('／')}）`};
+  return{s};
+}
+function analyze(){
+  STATUS={};ISSUES=[];
+  const names={};
+  for(const n of P.nodes){
+    const t=T(n),acc=ACC(n),st={use:{},util:0,over:false,orphan:false};
+    for(const s in acc)st.use[s]=0;
+    for(const l of outBy[n.id]||[])st.use[l.s]=(st.use[l.s]||0)+1;
+    for(const s in st.use){
+      const cap=acc[s];
+      if(!cap){ISSUES.push({lv:'warn',id:n.id,msg:`${n.name}：沒有${SIG[s].name}通道，卻接了 ${st.use[s]} 條${SIG[s].name}線`});continue;}
+      st.util=Math.max(st.util,st.use[s]/cap);
+      if(st.use[s]>cap){st.over=true;ISSUES.push({lv:'err',id:n.id,msg:`${n.name}：${SIG[s].name}通道超載 ${st.use[s]}/${cap}`});}
+    }
+    if(t.up.length&&!inBy[n.id]){st.orphan=true;ISSUES.push({lv:'warn',id:n.id,msg:`${n.name}（${t.name}）還沒接到上層`});}
+    if(!String(n.name).trim())ISSUES.push({lv:'warn',id:n.id,msg:`有一台${t.name}沒有名稱`});
+    const key=String(n.name).trim();if(key)(names[key]=names[key]||[]).push(n.id);
+    STATUS[n.id]=st;
+  }
+  for(const k in names)if(names[k].length>1)ISSUES.push({lv:'warn',id:names[k][0],msg:`名稱重複：${k} ×${names[k].length}`});
+  // 迴圈
+  const color={};let cyc=null;
+  const dfs=id=>{color[id]=1;for(const l of outBy[id]||[]){if(color[l.b]===1){cyc=l.b;return true;}if(!color[l.b]&&dfs(l.b))return true;}color[id]=2;return false;};
+  for(const n of P.nodes)if(!color[n.id]&&dfs(n.id))break;
+  if(cyc)ISSUES.push({lv:'err',id:cyc,msg:`出現迴圈：${byId[cyc].name} 繞回自己`});
+  // 線長（兩端都在同一層平面圖、那層有比例尺時才算）
+  LEN={};FAR=new Set();const ml=P.meta.maxLen||DEF_MAXLEN;
+  for(const l of P.links){const d=linkLen(l);if(d==null)continue;LEN[l.id]=d;const mx=+ml[l.s]||0;
+    if(mx>0&&d>mx){FAR.add(l.b);ISSUES.push({lv:'warn',id:l.b,msg:`${byId[l.b].name} → ${byId[l.a].name} 約 ${d.toFixed(1)} m，超過${SIG[l.s].name}線上限 ${mx} m`});}}
+  const errs=ISSUES.filter(i=>i.lv==='err').length,warns=ISSUES.length-errs;
+  HEALTH=P.nodes.length?Math.round(100*(1-Math.min(1,(errs*3+warns)/Math.max(5,P.nodes.length)))):100;
+}
+
+/* =====================================================================
+   建立節點
+   ===================================================================== */
+function nextName(tk,floor){
+  const code=TY[tk].code,pre=floor?`${code}-${floor}-`:`${code}-`;
+  let mx=0;
+  for(const n of P.nodes){if(n.name.startsWith(pre)){const m=n.name.slice(pre.length).match(/^(\d+)$/);if(m)mx=Math.max(mx,+m[1]);}}
+  return pre+String(mx+1).padStart(2,'0');
+}
+function isAutoName(n,floor){
+  const code=T(n).code,pre=floor?`${code}-${floor}-`:`${code}-`;
+  return n.name.startsWith(pre)&&/^\d+$/.test(n.name.slice(pre.length));
+}
+function makeNode(tk,x,y,floor=''){
+  const n={id:uid(),t:tk,name:'',floor:floor||'',x:snapv(x),y:snapv(y),note:''};
+  n.name=nextName(tk,n.floor);return n;
+}
+function setFloor(n,f){
+  if(n.floor===f)return;
+  const auto=isAutoName(n,n.floor);n.floor=f;
+  delete n.px;delete n.py; // 換樓層後原本的平面圖位置就不對了
+  if(auto){n.name='';n.name=nextName(n.t,f);}
+}
+/* ---------- 平面圖座標：設備位置存成底圖寬、高的百分比（和 2D 工具相同） ---------- */
+function planOf(f){return(P.plans&&P.plans[f])||null;}
+function planSize(f=planFloor){const p=planOf(f);return p&&p.w?{w:p.w,h:p.h}:{w:3000,h:2000};}
+function toPct(pt,f=planFloor){const s=planSize(f);return{px:+clamp(pt.x/s.w*100,0,100).toFixed(2),py:+clamp(pt.y/s.h*100,0,100).toFixed(2)};}
+function pinXY(n){const s=planSize(n.floor);return{x:n.px/100*s.w,y:n.py/100*s.h};}
+const placed=n=>n.px!=null&&!!n.floor;
+const onPlan=n=>placed(n)&&n.floor===planFloor;
+function linkLen(l){
+  const a=byId[l.a],b=byId[l.b];if(!a||!b||!placed(a)||!placed(b)||a.floor!==b.floor)return null;
+  const pl=planOf(a.floor);if(!pl||!pl.mpp)return null;
+  const p=pinXY(a),q=pinXY(b);return(Math.abs(p.x-q.x)+Math.abs(p.y-q.y))*pl.mpp;
+}
+function archFree(){ // 平面圖上新增、沒有接上層的設備，在架構圖放到最下面
+  let x0=Infinity,y1=-Infinity;for(const n of P.nodes){x0=Math.min(x0,n.x);y1=Math.max(y1,n.y);}
+  if(!isFinite(x0))return{x:0,y:0};return{x:x0,y:y1+NH+GAPY};
+}
+function childSlot(p){
+  const k=P.links.filter(l=>l.a===p.id).length;
+  return{x:p.x+(k%6-2.5)*(NW+GAPX)+NW/2-NW/2,y:p.y+NH+GAPY+Math.floor(k/6)*(NH+20)};
+}
+
+/* =====================================================================
+   異動、復原
+   ===================================================================== */
+function snap(){return JSON.stringify({name:P.name,floors:P.floors,nodes:P.nodes,links:P.links});}
+function pushUndo(){undoS.push(snap());if(undoS.length>150)undoS.shift();redoS=[];}
+function restore(s){const o=JSON.parse(s);P.name=o.name;P.floors=o.floors;P.nodes=o.nodes;P.links=o.links;
+  sel=new Set([...sel].filter(id=>o.nodes.some(n=>n.id===id)));selLink=null;render();saveSoon();}
+function undo(){finishAnim();if(!undoS.length)return toast('沒有可以復原的動作');redoS.push(snap());restore(undoS.pop());sfx('click');}
+function redo(){finishAnim();if(!redoS.length)return toast('沒有可以重做的動作');undoS.push(snap());restore(redoS.pop());sfx('click');}
+
+function mutate(fn,{layout=false,anchor=null,noUndo=false}={}){
+  finishAnim();
+  if(!noUndo)pushUndo();
+  const before=ISSUES.length,issB=ISSUES.map(i=>i.id+'|'+i.msg);
+  const nB=new Set(P.nodes.map(n=>n.id)),lB=new Set(P.links.map(l=>l.id)),pB=new Set(P.nodes.filter(onPlan).map(n=>n.id));
+  fn();
+  reindex();
+  let target=null;
+  if(layout&&prof.auto&&P.nodes.length)target=computeLayout(anchor);
+  render();
+  if(target)animateTo(target);
+  markBorn(nB,lB,pB);
+  afterChange(before,issB);
+}
+function markBorn(nB,lB,pB){
+  const ns=P.nodes.filter(n=>!nB.has(n.id));if(ns.length>80)return;
+  for(const n of ns){const e=nodeEl[n.id];if(e){e.classList.add('born');setTimeout(()=>e.classList.remove('born'),900);}}
+  for(const n of P.nodes){if(pB.has(n.id))continue;const e=pinEl[n.id];if(e){e.classList.add('born');setTimeout(()=>e.classList.remove('born'),900);}}
+  for(const l of P.links){if(lB.has(l.id))continue;const e=linkEl[l.id];if(!e)continue;
+    e.line.setAttribute('pathLength','100');e.g.classList.add('born');
+    setTimeout(()=>{e.g.classList.remove('born');e.line.removeAttribute('pathLength');},650);}
+}
+function afterChange(before,issB){
+  const killed=before-ISSUES.length;
+  if(killed>0&&P.nodes.length){gainXP(killed*8);toast(`擊敗 ${killed} 隻問題怪 👾 +${killed*8} XP`,'good');sfx('kill');
+    if(issB){const now=new Set(ISSUES.map(i=>i.id+'|'+i.msg)),seen=new Set();let k=0;
+      for(const key of issB){if(now.has(key))continue;const id=key.split('|')[0];if(seen.has(id)||!byId[id])continue;seen.add(id);
+        const p=nodeScreen(byId[id]);if(p){floatText('💥',p.x,p.y,'poof');sparks(p.x,p.y);}if(++k>=6)break;}}}
+  checkQuests();checkStars();saveSoon();
+}
+
+/* =====================================================================
+   自動排版（一鍵整隊）
+   ===================================================================== */
+function computeLayout(anchorId){
+  reindex();
+  const fi=f=>{const i=P.floors.indexOf(f);return i<0?999:i;};
+  const ord=(a,b)=>fi(a.floor)-fi(b.floor)||T(a).tier-T(b).tier||T(a).idx-T(b).idx||natCmp(a.name,b.name);
+  const prim={},kids={};
+  for(const n of P.nodes){const ins=inBy[n.id];if(ins&&ins.length)prim[n.id]=ins[0].a;}
+  for(const id in prim)(kids[prim[id]]=kids[prim[id]]||[]).push(byId[id]);
+  for(const id in kids)kids[id].sort(ord);
+  const pos={},vis=new Set();
+  function place(n,x0,y){
+    vis.add(n.id);
+    const ch=(kids[n.id]||[]).filter(c=>!vis.has(c.id));
+    if(!ch.length){pos[n.id]={x:x0,y};return NW;}
+    const leaves=ch.filter(c=>!outBy[c.id]),bus=leaves.length>=BUS_MIN;
+    const rest=bus?ch.filter(c=>outBy[c.id]):ch;
+    let cx=x0;const xs=[];
+    for(const c of rest){if(vis.has(c.id))continue;const w=place(c,cx,y+NH+GAPY);xs.push(pos[c.id].x);cx+=w+GAPX;}
+    if(bus){
+      const cnt=leaves.length,rows=cnt<=6?cnt:Math.max(6,Math.ceil(Math.sqrt(cnt*2.2))),cols=Math.ceil(cnt/rows),colW=NW+46,bx=cx+24;
+      leaves.forEach((c,i)=>{vis.add(c.id);pos[c.id]={x:bx+Math.floor(i/rows)*colW,y:y+NH+50+(i%rows)*(NH+14)};});
+      for(let k=0;k<cols;k++)xs.push(bx+k*colW);
+      cx=bx+cols*colW-46+GAPX;
+    }
+    if(!xs.length){pos[n.id]={x:x0,y};return NW;}
+    pos[n.id]={x:(Math.min(...xs)+Math.max(...xs))/2,y};
+    return Math.max(cx-GAPX-x0,NW);
+  }
+  const roots=P.nodes.filter(n=>!prim[n.id]).sort((a,b)=>T(a).tier-T(b).tier||ord(a,b));
+  const trees=roots.filter(n=>kids[n.id]),lone=roots.filter(n=>!kids[n.id]);
+  let x=0;
+  for(const r of trees){const w=place(r,x,0);x+=w+GAPX*3;}
+  for(const n of P.nodes)if(!vis.has(n.id)&&!lone.includes(n)){const w=place(n,x,0);x+=w+GAPX*3;}
+  let maxY=0;for(const id in pos)maxY=Math.max(maxY,pos[id].y);
+  const y0=trees.length?maxY+NH+GAPY*1.4:0;
+  lone.forEach((n,i)=>{pos[n.id]={x:(i%8)*(NW+GAPX),y:y0+Math.floor(i/8)*(NH+GAPX)};});
+  // 錨點：讓指定的設備（或整體左上角）留在原地
+  let dx=0,dy=0;
+  if(anchorId&&pos[anchorId]&&byId[anchorId]){dx=byId[anchorId].x-pos[anchorId].x;dy=byId[anchorId].y-pos[anchorId].y;}
+  else{let mx=Infinity,my=Infinity;for(const n of P.nodes){mx=Math.min(mx,n.x);my=Math.min(my,n.y);}
+    let px=Infinity,py=Infinity;for(const id in pos){px=Math.min(px,pos[id].x);py=Math.min(py,pos[id].y);}
+    if(isFinite(mx)){dx=mx-px;dy=my-py;}}
+  for(const id in pos){pos[id].x=snapv(pos[id].x+dx);pos[id].y=snapv(pos[id].y+dy);}
+  return pos;
+}
+let anim=null;
+function animateTo(pos,dur=420){
+  const from={};for(const n of P.nodes)if(pos[n.id])from[n.id]={x:n.x,y:n.y};
+  const t0=performance.now();anim={pos,raf:0};
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,3);
+    for(const id in from){const n=byId[id];if(!n)continue;const f=from[id],q=pos[id];n.x=f.x+(q.x-f.x)*e;n.y=f.y+(q.y-f.y)*e;}
+    updateGeometry();
+    if(t<1)anim.raf=requestAnimationFrame(step);else{finishAnim();}
+  };
+  anim.raf=requestAnimationFrame(step);
+}
+function finishAnim(){
+  if(!anim)return;cancelAnimationFrame(anim.raf);
+  for(const id in anim.pos){const n=byId[id];if(n){n.x=anim.pos[id].x;n.y=anim.pos[id].y;}}
+  anim=null;updateGeometry();drawMinimap();saveSoon();
+}
+function doLayout(){
+  if(!P.nodes.length)return;
+  mutate(()=>{P.meta.layoutUsed=true;},{});
+  const pos=computeLayout(sel.size===1?[...sel][0]:null);animateTo(pos);
+  sfx('place');gainXP(3);
+}
+
+/* =====================================================================
+   SVG 繪製
+   ===================================================================== */
+const DCSS=`
+.nd-bg{fill:#172035;stroke-width:1.6}
+.nd-name{fill:#eef3ff;font:700 13px "Microsoft JhengHei","Noto Sans TC",sans-serif}
+.nd-type{fill:#8b9bbd;font:11px "Microsoft JhengHei","Noto Sans TC",sans-serif}
+.nd-cap{fill:#8b9bbd;font:10px Consolas,"Microsoft JhengHei",monospace}
+.nd-ic{font-size:20px;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.nd-fl{fill:#fff;font:700 10px "Microsoft JhengHei",sans-serif}
+.cap-over{fill:#ff5d5d;font-weight:700}
+.lk-line{fill:none;stroke-width:2}
+.port-in{fill:#0d1426;stroke:#56658a;stroke-width:1.5}
+.light .port-in{fill:#fff;stroke:#9aa6bf}
+.bg{fill:#0d1324}
+.ttl{fill:#eef3ff;font:800 24px "Microsoft JhengHei","Noto Sans TC",sans-serif}
+.sub{fill:#8b9bbd;font:12px "Microsoft JhengHei","Noto Sans TC",sans-serif}
+.lg{fill:#c9d3ea;font:12px "Microsoft JhengHei","Noto Sans TC",sans-serif}
+.light .bg{fill:#fff}
+.light .nd-bg{fill:#fff}
+.light .nd-name,.light .ttl{fill:#18213a}
+.light .nd-type,.light .nd-cap,.light .sub,.light .lg{fill:#56627c}
+.light .cap-over{fill:#d62828}
+.pin-bg{fill:#101a30;stroke-width:3}
+.pin-ring{display:none}
+.pin-ic{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.pin-lb{fill:#eef3ff;font:700 12px "Microsoft JhengHei","Noto Sans TC",sans-serif;stroke:#0b1020;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.light .pin-bg{fill:#fff}
+.light .pin-lb{fill:#18213a;stroke:#fff}
+`;
+$('#dcss').textContent=DCSS;
+
+function nodeSVG(n,live){
+  const t=T(n),sub=SUBS[t.sub],rar=RARITY[t.tier],st=STATUS[n.id]||{use:{},util:0};
+  const cls=['node'];if(live){if(st.over)cls.push('over');if(st.orphan)cls.push('orphan');}
+  let fl='';
+  if(n.floor){const fw=Math.max(24,tw(n.floor,10)+10);fl=`<rect x="${NW-fw-6}" y="6" width="${fw}" height="16" rx="4" fill="${floorColor(n.floor)}"/><text class="nd-fl" x="${NW-6-fw/2}" y="18" text-anchor="middle">${esc(n.floor)}</text>`;}
+  const nameMax=NW-48-(n.floor?Math.max(24,tw(n.floor,10)+10)+8:6);
+  let bottom='';
+  const sigs=Object.keys(t.acc);
+  if(sigs.length){
+    let list=sigs.filter(s=>st.use[s]);if(!list.length)list=sigs.slice(0,3);
+    const more=list.length>3?list.length-3:0;list=list.slice(0,3);
+    bottom=`<text class="nd-cap" x="44" y="56">`+list.map(s=>{const u=st.use[s]||0,c=ACC(n)[s];return `<tspan fill="${SIG[s].color}">${s}</tspan><tspan class="${u>c?'cap-over':''}">${u}/${c}</tspan>`;}).join('<tspan>  </tspan>')+(more?`<tspan> +${more}</tspan>`:'')+`</text>`;
+    const uc=st.util>1?'#ff4d4d':st.util>0.8?'#ffb020':'#4cd964';
+    if(st.util>0)bottom+=`<rect x="8" y="${NH-4}" width="${(NW-16)*Math.min(1,st.util)}" height="3" rx="1.5" fill="${uc}"/>`;
+  }else if(n.note){bottom=`<text class="nd-cap" x="44" y="56">${esc(trunc(n.note,NW-52,10))}</text>`;}
+  const ports=(t.up.length?`<circle class="port-in" cx="${NW/2}" cy="0" r="4"/>`:'')+(sigs.length&&live?`<circle class="port-out" cx="${NW/2}" cy="${NH}" r="6"/>`:'');
+  return `<g class="${cls.join(' ')}" data-id="${n.id}" transform="translate(${n.x},${n.y})"><rect class="nd-bg" width="${NW}" height="${NH}" rx="10" style="stroke:${rar.color}"/><rect x="0" y="8" width="5" height="${NH-16}" rx="2" fill="${sub.color}"/><text class="nd-ic" x="24" y="${NH/2+7}" text-anchor="middle">${t.icon}</text><text class="nd-name" x="44" y="22">${esc(trunc(n.name,nameMax,13))}</text><text class="nd-type" x="44" y="38">${esc(t.name)}</text>${live&&placed(n)?`<text x="${NW-8}" y="40" text-anchor="end" class="nd-ic" style="font-size:10px">📍</text>`:''}${fl}${bottom}${ports}</g>`;
+}
+function linkPath(a,b){
+  const x1=a.x+NW/2,y1=a.y+NH;
+  if(BUSC.has(b.id)){const tx=b.x-16,ym=y1+24,yb=b.y+NH/2;return `M${x1},${y1}V${ym}H${tx}V${yb}H${b.x}`;}
+  const x2=b.x+NW/2,y2=b.y;
+  if(prof.curve){const dy=Math.max(40,Math.abs(y2-y1)/2);return `M${x1},${y1}C${x1},${y1+dy} ${x2},${y2-dy} ${x2},${y2}`;}
+  if(Math.abs(x1-x2)<1)return `M${x1},${y1}V${y2}`;
+  const ym=y2>y1+40?y2-30:(y1+y2)/2;
+  return `M${x1},${y1}V${ym}H${x2}V${y2}`;
+}
+function linkSVG(l,live){
+  const a=byId[l.a],b=byId[l.b];if(!a||!b)return'';
+  const d=linkPath(a,b),c=(SIG[l.s]||{color:'#999'}).color;
+  if(!live)return `<path class="lk-line" d="${d}" stroke="${c}"/>`;
+  return `<g class="lk${prof.flow?' flow':''}" data-lid="${l.id}" style="color:${c}"><path class="lk-hit" d="${d}"/><path class="lk-line" d="${d}" stroke="${c}"/></g>`;
+}
+const gL=$('#g-links'),gN=$('#g-nodes'),svg=$('#svg'),vp=$('#vp');
+function render(){
+  reindex();analyze();
+  gL.innerHTML=P.links.map(l=>linkSVG(l,true)).join('');
+  gN.innerHTML=P.nodes.map(n=>nodeSVG(n,true)).join('');
+  nodeEl={};gN.querySelectorAll('.node').forEach(g=>nodeEl[g.dataset.id]=g);
+  linkEl={};gL.querySelectorAll('.lk').forEach(g=>linkEl[g.dataset.lid]={g,hit:g.children[0],line:g.children[1]});
+  if(mode==='plan')renderPlan();
+  updateSel();drawMinimap();updateHUD();updatePanels();
+  $('#pname').value=P.name;
+}
+function updateGeometry(){
+  if(mode==='plan'){updatePlanGeom();scheduleMini();return;}
+  for(const n of P.nodes){const e=nodeEl[n.id];if(e)e.setAttribute('transform',`translate(${n.x},${n.y})`);}
+  for(const l of P.links){const e=linkEl[l.id];if(!e)continue;const d=linkPath(byId[l.a],byId[l.b]);e.hit.setAttribute('d',d);e.line.setAttribute('d',d);}
+  scheduleMini();
+}
+function updateSel(){
+  syncMact();
+  for(const id in nodeEl){const n=byId[id];const e=nodeEl[id];e.classList.toggle('sel',sel.has(id));e.classList.toggle('dim',!!floorF&&n.floor!==floorF);}
+  for(const l of P.links){const e=linkEl[l.id];if(!e)continue;
+    e.g.classList.toggle('hl',sel.has(l.a)||sel.has(l.b));e.g.classList.toggle('sel',selLink===l.id);
+    e.g.classList.toggle('dim',!!floorF&&byId[l.a].floor!==floorF&&byId[l.b].floor!==floorF);}
+  for(const id in pinEl)pinEl[id].classList.toggle('sel',sel.has(id));
+  for(const lid in plineEl){const l=plineEl[lid].l;plineEl[lid].e.classList.toggle('hl',sel.has(l.a)||sel.has(l.b)||selLink===lid);}
+  highlightPalette();
+}
+function applyView(){
+  vp.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
+  const g=40*view.k;svg.style.backgroundSize=`${g}px ${g}px`;svg.style.backgroundPosition=`${view.x}px ${view.y}px`;
+  svg.style.setProperty('--ps',(1/view.k).toFixed(4));
+  $('#zoomlbl').textContent=Math.round(view.k*100)+'%';scheduleMini();updateScalebar();
+}
+
+/* =====================================================================
+   選取
+   ===================================================================== */
+function selectOnly(id){sel=new Set(id?[id]:[]);selLink=null;updateSel();updateInspector();}
+function clearSel(){sel.clear();selLink=null;updateSel();updateInspector();}
+function selectLink(lid){sel.clear();selLink=lid;updateSel();updateInspector();showTab('prop');}
+function subtreeIds(id){const out=new Set([id]),st=[id];while(st.length){const x=st.pop();for(const l of outBy[x]||[])if(!out.has(l.b)){out.add(l.b);st.push(l.b);}}return out;}
+function focusNode(id,zoom){
+  const n=byId[id];if(!n)return;
+  if(mode==='plan'){
+    if(!placed(n)){setMode('arch');}
+    else{if(n.floor!==planFloor)setPlanFloor(n.floor);selectOnly(id);showTab('prop');
+      const r=svg.getBoundingClientRect(),q=pinXY(n),k=view.k;panTo(r.width/2-q.x*k,r.height/2-q.y*k,k);
+      const e=pinEl[id];if(e){e.classList.remove('flash');void e.getBBox();e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1900);}
+      return;}
+  }
+  selectOnly(id);showTab('prop');
+  const r=svg.getBoundingClientRect();const k=zoom?Math.max(view.k,0.9):view.k;
+  const tx=r.width/2-(n.x+NW/2)*k,ty=r.height/2-(n.y+NH/2)*k;
+  panTo(tx,ty,k);
+  const e=nodeEl[id];if(e){e.classList.remove('flash');void e.getBBox();e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1900);}
+}
+function panTo(tx,ty,tk){
+  const f={...view},t0=performance.now();
+  const st=now=>{const t=Math.min(1,(now-t0)/320),e=1-Math.pow(1-t,3);view.x=f.x+(tx-f.x)*e;view.y=f.y+(ty-f.y)*e;view.k=f.k+(tk-f.k)*e;applyView();if(t<1)requestAnimationFrame(st);};
+  requestAnimationFrame(st);
+}
+function fitView(animate=true){
+  if(mode==='plan'){const s=planSize(),r=svg.getBoundingClientRect(),lp=isPhone()?0:prof.trayMin?20:240;
+    const k=clamp(Math.min((r.width-lp-30)/s.w,(r.height-200)/s.h),0.02,4);const tx=lp+(r.width-lp-10)/2-s.w/2*k,ty=(r.height+60)/2-s.h/2*k;
+    if(animate)panTo(tx,ty,k);else{view={x:tx,y:ty,k};applyView();}return;}
+  if(!P.nodes.length){view={x:120,y:90,k:1};applyView();return;}
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const n of P.nodes){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+NW);y1=Math.max(y1,n.y+NH);}
+  const r=svg.getBoundingClientRect();const pad=70;
+  const k=clamp(Math.min((r.width-pad*2)/(x1-x0),(r.height-pad*2-60)/(y1-y0)),0.12,1.4);
+  const tx=r.width/2-(x0+x1)/2*k,ty=r.height/2-(y0+y1)/2*k+10;
+  if(animate)panTo(tx,ty,k);else{view={x:tx,y:ty,k};applyView();}
+}
+
+/* =====================================================================
+   動作：放置、召喚、連線、刪除、複製
+   ===================================================================== */
+function placeAt(tk,at,qty=1){
+  if(mode==='plan')return placeOnPlanNew(tk,at,qty);
+  const floor=floorF||'';const made=[];
+  mutate(()=>{for(let i=0;i<qty;i++){const n=makeNode(tk,at.x-NW/2+(i%8)*(NW+GAPX),at.y-NH/2+Math.floor(i/8)*(NH+GAPX),floor);P.nodes.push(n);made.push(n.id);}});
+  sel=new Set(made);updateSel();updateInspector();
+  reward(qty*2,at);sfx('place');
+}
+function spawnChildren(pids,tk,qty=1,at=null){
+  const tt=TY[tk];
+  const ps=pids.map(id=>byId[id]).filter(Boolean);
+  const ok=ps.filter(p=>tt.up.some(s=>ACC(p)[s]));
+  if(!ok.length){const p=ps[0];sfx('error');shakeSel();return toast(p?`「${T(p).name}」不能接「${tt.name}」（${tt.up.length?'需要 '+tt.up.map(x=>SIG[x].name).join('／')+' 通道':'它是最上層設備'}）`:'沒有可接的上層','err');}
+  const made=[];
+  // 平面圖上指定了位置：新設備放在這層、這個位置；沒有位置的只建在架構圖（進「待部署」）
+  const planPt=mode==='plan'&&at?at:null,archAt=mode==='plan'?null:at;
+  mutate(()=>{
+    for(const p of ok)for(let i=0;i<qty;i++){
+      const pos=archAt?{x:archAt.x-NW/2+i*(NW+GAPX),y:archAt.y-NH/2}:childSlot(p);
+      const n=makeNode(tk,pos.x,pos.y,planPt?planFloor:p.floor);
+      if(planPt){const q=toPct({x:planPt.x+i*28/view.k,y:planPt.y});n.px=q.px;n.py=q.py;}
+      P.nodes.push(n);
+      P.links.push({id:uid(),a:p.id,b:n.id,s:pickSignal(p,n)});made.push(n.id);
+    }
+  },{layout:true,anchor:ok.length===1?ok[0].id:null});
+  if(ok.length<ps.length)toast(`有 ${ps.length-ok.length} 台不能接「${tt.name}」，已略過`,'err');
+  const p0=ok[0];
+  reward(made.length*3,mode==='plan'?(planPt||(onPlan(p0)?pinXY(p0):null)):{x:p0.x+NW/2,y:p0.y+NH});sfx('place');
+  if(mode==='plan'&&!planPt)toast(`已加入 ${made.length} 台到「待部署」，拖到平面圖上放好位置`,'good');
+  if(ok.length===1&&qty===1){/* 保持選取上層，方便連續召喚 */}
+}
+function tryLink(aId,bId){
+  let a=byId[aId],b=byId[bId];
+  let r=linkCheck(a,b);
+  if(r.err){const r2=linkCheck(b,a);if(!r2.err&&T(b).tier<=T(a).tier){r=r2;[a,b]=[b,a];}}
+  if(r.err){sfx('error');toast(r.err,'err');const e=nodeEl[bId];if(e){e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);}return false;}
+  mutate(()=>P.links.push({id:uid(),a:a.id,b:b.id,s:r.s}),{layout:true,anchor:a.id});
+  reward(2,mode==='plan'?(onPlan(b)?pinXY(b):null):{x:b.x+NW/2,y:b.y});sfx('link');return true;
+}
+function deleteSel(){
+  if(selLink){const lid=selLink;mutate(()=>{P.links=P.links.filter(l=>l.id!==lid);},{layout:true});selLink=null;updateInspector();sfx('del');return;}
+  if(!sel.size)return;
+  const ids=new Set(sel);
+  mutate(()=>{P.nodes=P.nodes.filter(n=>!ids.has(n.id));P.links=P.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));},{layout:true});
+  sel.clear();updateSel();updateInspector();sfx('del');toast(`已刪除 ${ids.size} 台（Ctrl+Z 可復原）`);
+}
+function copySel(){
+  if(!sel.size)return;
+  const ids=new Set(sel);
+  clip={nodes:P.nodes.filter(n=>ids.has(n.id)).map(n=>({...n})),links:P.links.filter(l=>ids.has(l.a)&&ids.has(l.b)).map(l=>({...l}))};
+  toast(`已複製 ${clip.nodes.length} 台`);
+}
+function cloneInto(src,dx,dy,linkOuter){
+  const map={},made=[];
+  for(const n of src.nodes){const c={...n,id:uid(),x:snapv(n.x+dx),y:snapv(n.y+dy)};c.name='';
+    if(c.px!=null){if(mode==='plan'){c.px=clamp(c.px+1.5,0,100);c.py=clamp(c.py+1.5,0,100);}else{delete c.px;delete c.py;}}c.name=nextName(c.t,c.floor);map[n.id]=c.id;P.nodes.push(c);made.push(c.id);}
+  for(const l of src.links)P.links.push({id:uid(),a:map[l.a],b:map[l.b],s:l.s});
+  if(linkOuter){ // 頂層的複本接回原本的上層
+    const ids=new Set(src.nodes.map(n=>n.id));
+    for(const l of [...P.links])if(ids.has(l.b)&&!ids.has(l.a)&&map[l.b])P.links.push({id:uid(),a:l.a,b:map[l.b],s:l.s});
+  }
+  return made;
+}
+function pasteClip(){
+  if(!clip||!clip.nodes.length)return toast('剪貼簿是空的');
+  let x0=Infinity,y0=Infinity;for(const n of clip.nodes){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);}
+  let made;mutate(()=>{made=mode==='plan'?cloneInto(clip,48,48,false):cloneInto(clip,lastWorld.x-x0,lastWorld.y-y0,false);});
+  sel=new Set(made);updateSel();updateInspector();sfx('place');reward(made.length,lastWorld);
+}
+function duplicateSel(){
+  if(!sel.size)return;
+  const ids=new Set(sel);
+  const src={nodes:P.nodes.filter(n=>ids.has(n.id)),links:P.links.filter(l=>ids.has(l.a)&&ids.has(l.b))};
+  let made;mutate(()=>{made=cloneInto(src,48,48,true);},{layout:true});
+  sel=new Set(made);updateSel();updateInspector();sfx('place');
+  toast(`複製了 ${made.length} 台，已接回原本的上層。可在右側一次改樓層並重新編號`,'good');
+  reward(made.length,{x:byId[made[0]].x,y:byId[made[0]].y});
+}
+function unlinkParents(id){mutate(()=>{P.links=P.links.filter(l=>l.b!==id);},{layout:true});sfx('del');}
+function shakeSel(){for(const id of sel){const e=nodeEl[id];if(e){e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);}}}
+
+/* =====================================================================
+   遊戲層：經驗值、連擊、任務、音效、特效
+   ===================================================================== */
+const TITLES=[[1,'見習生'],[3,'技術員'],[5,'工程師'],[8,'資深工程師'],[12,'主任技師'],[16,'系統架構師'],[20,'傳奇總工程師']];
+const levelOf=xp=>Math.floor((1+Math.sqrt(1+xp/12.5))/2);
+const xpAt=L=>50*L*(L-1);
+const titleOf=L=>TITLES.filter(t=>L>=t[0]).pop()[1];
+function updatePlayer(){
+  const L=levelOf(prof.xp),a=xpAt(L),b=xpAt(L+1);
+  $('#pl-lv').textContent='Lv.'+L;$('#pl-ttl').textContent=titleOf(L);
+  $('#pl-xp').style.width=((prof.xp-a)/(b-a)*100)+'%';
+  $('#player').title=`經驗值 ${prof.xp} / 下一級 ${b}\n放置、連線、清除問題、完成任務都會累積`;
+}
+function gainXP(n){
+  n=Math.round(n);if(n<=0)return;const L0=levelOf(prof.xp);prof.xp+=n;saveProf();updatePlayer();
+  const L1=levelOf(prof.xp);if(L1>L0){sfx('level');banner('LEVEL UP!',`Lv.${L1}　${titleOf(L1)}`);}
+}
+let combo={n:0,t:0};
+// 獎勵品質不獎勵數量：一次大量新增最多算 12 點基礎；偶爾來個暴擊（小驚喜，不影響進度）
+const CRIT=0.08,REPEAT=0.3;
+function reward(base,worldPt){
+  base=Math.min(base,12);
+  const now=performance.now();combo.n=now-combo.t<2600?combo.n+1:1;combo.t=now;
+  const mult=Math.min(3,1+(combo.n-1)*0.15);let xp=Math.max(1,Math.round(base*mult));
+  const crit=base>=2&&Math.random()<CRIT;if(crit){xp*=2;sfx('crit');}
+  gainXP(xp);
+  if(worldPt){const sx=worldPt.x*view.k+view.x,sy=worldPt.y*view.k+view.y;floatText(crit?`暴擊！+${xp} XP`:`+${xp} XP`,sx,sy,crit?'crit':'');sparks(sx,sy);}
+  if(combo.n>=3){const c=$('#combo');c.textContent=`COMBO ×${combo.n}`;c.classList.remove('show');void c.offsetWidth;c.classList.add('show');}
+}
+function floatText(txt,x,y,cls=''){const d=document.createElement('div');d.className='float '+cls;d.textContent=txt;d.style.left=(x-20)+'px';d.style.top=(y-20)+'px';$('#stage').appendChild(d);setTimeout(()=>d.remove(),1000);}
+function sparks(x,y){const cols=['#ffd166','#4cd964','#5b8cff','#ff8787','#b57bff'];
+  for(let i=0;i<10;i++){const s=document.createElement('div');s.className='spark';const a=Math.random()*Math.PI*2,r=24+Math.random()*30;
+    s.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px`;$('#stage').appendChild(s);setTimeout(()=>s.remove(),620);}}
+function nodeScreen(n){
+  if(mode==='plan'){if(!onPlan(n))return null;const q=pinXY(n);return{x:q.x*view.k+view.x,y:q.y*view.k+view.y};}
+  return{x:(n.x+NW/2)*view.k+view.x,y:(n.y+NH/2)*view.k+view.y};
+}
+function banner(a,b){const e=$('#banner');e.querySelector('.b1').textContent=a;e.querySelector('.b2').textContent=b;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');}
+
+let AC=null;
+const SFX={place:[[660,.05],[990,.07]],link:[[520,.04],[780,.07]],error:[[190,.12],[140,.16]],del:[[420,.05],[250,.09]],
+  quest:[[523,.1],[659,.1],[784,.1],[1047,.28]],level:[[392,.09],[523,.09],[659,.09],[784,.09],[1047,.34]],kill:[[880,.04],[1320,.07]],click:[[760,.03]],
+  crit:[[880,.04],[1175,.05],[1568,.12]],star:[[784,.07],[988,.07],[1319,.2]]};
+function sfx(k){
+  if(!prof.sound)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;
+    for(const [f,d] of SFX[k]){const o=AC.createOscillator(),g=AC.createGain();o.type=k==='error'?'sawtooth':'square';o.frequency.value=f;
+      g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.9;}
+  }catch(e){}
+}
+
+function gstats(){
+  const s={n:P.nodes.length,by:{},orphans:0,over:0,health:HEALTH};
+  for(const n of P.nodes){s.by[n.t]=(s.by[n.t]||0)+1;const st=STATUS[n.id];if(st){if(st.orphan)s.orphans++;if(st.over)s.over++;}}
+  s.floors=new Set(P.nodes.map(n=>n.floor).filter(Boolean)).size;
+  s.subs=new Set(P.nodes.map(n=>T(n).sub).filter(x=>!['core','net','misc'].includes(x))).size;
+  s.coreLinked=P.links.some(l=>byId[l.a]&&byId[l.b]&&byId[l.a].t==='server'&&byId[l.b].t==='core');
+  s.placed=P.nodes.filter(placed).length;
+  s.scaled=Object.values(P.plans||{}).some(p=>p&&p.mpp);
+  s.fullFloor=P.floors.some(f=>{const ns=P.nodes.filter(n=>n.floor===f);return ns.length>=5&&ns.every(placed);});
+  return s;
+}
+const QUESTS=[
+  {id:'q1',n:'開局：設立指揮中心',d:'放置一台「監控主機」',xp:50,p:s=>[s.by.server?1:0,1]},
+  {id:'q2',n:'打通骨幹',d:'把「核心交換器」接到監控主機下面',xp:60,p:s=>[s.coreLinked?1:0,1]},
+  {id:'q3',n:'擴編部隊',d:'架構圖累積 20 個節點',xp:80,p:s=>[Math.min(s.n,20),20]},
+  {id:'q4',n:'全員報到',d:'10 個以上節點，而且每一台都有上層',xp:120,p:s=>[s.n>=10?s.n-s.orphans:Math.min(s.n,10)-s.orphans,Math.max(10,s.n)]},
+  {id:'q5',n:'零超載',d:'15 個以上節點，沒有任何通道超載',xp:100,p:s=>[s.n>=15&&!s.over?1:0,1]},
+  {id:'q6',n:'多樓層作戰',d:'設備分布在 3 個以上樓層',xp:80,p:s=>[Math.min(s.floors,3),3]},
+  {id:'q7',n:'一鍵整隊',d:'按一次「整隊」自動排版（L）',xp:30,p:s=>[P.meta.layoutUsed?1:0,1]},
+  {id:'q8',n:'系統整合',d:'用上 4 種現場子系統（空調、電力、照明、監視、門禁、消防、給排水）',xp:150,p:s=>[Math.min(s.subs,4),4]},
+  {id:'q9',n:'百人軍團',d:'架構圖累積 100 個節點',xp:200,p:s=>[Math.min(s.n,100),100]},
+  {id:'q10',n:'完美架構',d:'30 個以上節點，健康度 100%',xp:300,p:s=>[s.n>=30&&s.health===100?1:0,1]},
+  {id:'q11',n:'交付圖面',d:'匯出 PNG 或 SVG 架構圖',xp:50,p:s=>[P.meta.exported?1:0,1]},
+  {id:'q12',n:'測量師',d:'在平面圖上設定比例尺',xp:40,p:s=>[s.scaled?1:0,1]},
+  {id:'q13',n:'佈點高手',d:'平面圖上累積放好 30 台設備',xp:120,p:s=>[Math.min(s.placed,30),30]},
+  {id:'q14',n:'全區部署',d:'把一層樓（5 台以上）的設備全部放上平面圖',xp:150,p:s=>[s.fullFloor?1:0,1]},
+];
+function checkQuests(baseline=false){
+  // 每張圖都有自己的任務進度（P.meta.qdone）；第一次完成給全額經驗值，之後在別張圖完成給 30%
+  // baseline：讀入範本或檔案時已經達成的任務，只記成「範本已達成」，不給經驗值（避免重複開範本刷經驗）
+  const s=gstats(),base=P.meta.qbase||(P.meta.qbase=[]),pd=P.meta.qdone||(P.meta.qdone=[]),newly=[];
+  for(const q of QUESTS){const [a,b]=q.p(s);if(a<b)continue;
+    if(baseline){if(!base.includes(q.id)&&!pd.includes(q.id))base.push(q.id);continue;}
+    if(!base.includes(q.id)&&!pd.includes(q.id))newly.push(q);}
+  if(baseline&&P.nodes.length>=10&&starsOf()===3)P.meta.star3=1;
+  if(newly.length){
+    let xp=0;for(const q of newly){pd.push(q.id);if(!prof.qdone[q.id]){prof.qdone[q.id]=Date.now();xp+=q.xp;}else xp+=Math.round(q.xp*REPEAT);}
+    saveProf();sfx('quest');gainXP(xp);
+    banner('任務完成！',newly.length===1?`${newly[0].n}　+${xp} XP`:`${newly.length} 個任務　+${xp} XP`);
+    toast(`🏆 任務完成：${newly.map(q=>q.n).join('、')}（+${xp} XP）`,'gold');
+  }
+  renderQuests();updateGoal();
+}
+
+/* =====================================================================
+   面板
+   ===================================================================== */
+function showTab(t){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='tab-'+t));}
+$$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+function updatePanels(){updateInspector();renderQuests();renderIssues();renderStats();}
+// 星等：10 台以下最多兩顆；之後依健康度 50/80/100%
+function starsOf(){const n=P.nodes.length,h=HEALTH;return n<10?(n?1:0)+(h>=80&&n?1:0):h>=100?3:h>=80?2:h>=50?1:0;}
+const hudPrev={h:null,s:null};
+// 三星：每張圖第一次達成給一次獎勵
+function checkStars(){
+  if(P.meta.star3||P.nodes.length<10||starsOf()<3)return;
+  P.meta.star3=1;gainXP(100);sfx('level');
+  banner('★★★ 三星架構！',`${P.nodes.length} 台設備、健康度 100%　+100 XP`);
+  toast('🏆 三星架構！這張圖沒有任何問題怪（+100 XP）','gold');
+}
+function updateHUD(){
+  const h=HEALTH;$('#hp').style.width=h+'%';$('#hp').style.background=h>=90?'linear-gradient(90deg,#2fbf55,#4cd964)':h>=60?'linear-gradient(90deg,#d99100,#ffb020)':'linear-gradient(90deg,#b8222a,#ff5d5d)';
+  $('#hpv').textContent=h+'%';
+  const n=P.nodes.length,st=starsOf();
+  $('#stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  if(hudPrev.h!=null){
+    if(h!==hudPrev.h){const hd=$('#hud');hd.classList.remove('up','down');void hd.offsetWidth;hd.classList.add(h>hudPrev.h?'up':'down');}
+    if(st>hudPrev.s){const se=$('#stars');se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop');if(st<3)sfx('star');}
+  }
+  hudPrev.h=h;hudPrev.s=st;
+  $('#mon').textContent='👾 '+ISSUES.length;
+  $('#cnt').textContent=`${n} 節點 · ${P.links.length} 連線`;
+  $('#dep').textContent=`📍 ${P.nodes.filter(placed).length}/${n}`;
+  const bi=$('#bd-i');bi.style.display=ISSUES.length?'':'none';bi.textContent=ISSUES.length;
+  const mi=$('#mn-i');mi.style.display=bi.style.display;mi.textContent=bi.textContent;
+  updateGoal();
+}
+function sigChip(s){return `<span class="chip" style="background:${SIG[s].color}">${s} ${SIG[s].name}</span>`;}
+function floorOpts(cur){return `<option value="">（無）</option>`+P.floors.map(f=>`<option ${f===cur?'selected':''}>${esc(f)}</option>`).join('')+(cur&&!P.floors.includes(cur)?`<option selected>${esc(cur)}</option>`:'');}
+function compatTypes(parents){return TYPES.filter(t=>parents.some(p=>t.up.some(s=>ACC(p)[s])));}
+function quickRow(parents){
+  const c=compatTypes(parents);if(!c.length)return'';
+  // 預設：已經接最多的下層類型；沒有的話選同子系統、比較下層的設備
+  const cnt={};for(const p of parents)for(const l of outBy[p.id]||[]){const k=byId[l.b].t;cnt[k]=(cnt[k]||0)+1;}
+  const p0=T(parents[0]);
+  let def=Object.keys(cnt).filter(k=>c.some(t=>t.k===k)).sort((x,y)=>cnt[y]-cnt[x])[0];
+  if(!def)def=(c.find(t=>t.sub===p0.sub&&t.tier>p0.tier)||c.find(t=>t.tier>p0.tier)||c[0]).k;
+  return `<h4>⚔ 快速增兵（一次加多台下層）</h4><div class="quick"><select id="q-type">${c.map(t=>`<option value="${t.k}" ${t.k===def?'selected':''}>${t.icon} ${t.name}</option>`).join('')}</select><input id="q-qty" type="number" min="1" max="200" value="4"><button class="primary" id="q-go">召喚</button></div>`;
+}
+function bindQuick(pids){
+  const go=$('#q-go');if(!go)return;
+  go.onclick=()=>{const k=$('#q-type').value,q=clamp(parseInt($('#q-qty').value)||1,1,200);spawnChildren(pids,k,q);};
+}
+// 改一台的某種通道數；空白或等於預設＝恢復預設
+function setAcc(n,s,v){
+  const d=T(n).acc[s];if(d==null)return;
+  const a={...(n.acc||{})};
+  if(String(v).trim()===''||!isFinite(+v)||Math.round(+v)===d)delete a[s];
+  else a[s]=Math.max(0,Math.min(9999,Math.round(+v)));
+  if(Object.keys(a).length)n.acc=a;else delete n.acc;
+}
+function updateInspector(){
+  const box=$('#tab-prop');
+  if(selLink){
+    const l=P.links.find(x=>x.id===selLink);
+    if(l){const a=byId[l.a],b=byId[l.b],ta=T(a);
+      box.innerHTML=`<div class="hero" style="--rc:${SIG[l.s].color}"><div class="hero-type">🔗 連線</div>
+      <div class="li" data-f="${a.id}">${T(a).icon} <b>${esc(a.name)}</b> <small>${esc(T(a).name)}</small></div>
+      <div style="text-align:center;color:var(--mute)">▼</div>
+      <div class="li" data-f="${b.id}">${T(b).icon} <b>${esc(b.name)}</b> <small>${esc(T(b).name)}</small></div>
+      <label>訊號種類</label><select id="in-sig">${Object.keys(SIG).map(s=>`<option value="${s}" ${s===l.s?'selected':''}>${s} ${SIG[s].name}${ACC(a)[s]?`（上層有 ${ACC(a)[s]} 個通道）`:'（上層沒有這種通道）'}</option>`).join('')}</select>
+      <label>估算線長</label><div style="font-size:12px">${LEN[l.id]!=null?`<b style="font-size:15px;color:${FAR.has(l.b)?'var(--warn)':'var(--text)'}">≈ ${LEN[l.id].toFixed(1)} m</b> <small>（平面圖上的直角距離，沒算垂直段與預留）</small>`:'<small>兩端都放在同一層平面圖、而且那層設了比例尺，才會估算</small>'}</div>
+      <div class="btns"><button class="danger" id="b-dl">🗑 刪除連線</button></div></div>`;
+      box.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>focusNode(e.dataset.f));
+      $('#in-sig').onchange=e=>mutate(()=>{l.s=e.target.value;});
+      $('#b-dl').onclick=deleteSel;return;}
+    selLink=null;
+  }
+  const ids=[...sel].filter(id=>byId[id]);
+  if(!ids.length){
+    const s=gstats();
+    box.innerHTML=`<div class="hero" style="--rc:#ffd166"><div class="hero-type">🗺 專案</div>
+      <label>專案名稱</label><input id="in-pn" value="${esc(P.name)}">
+      <label>樓層（用逗號分隔，順序＝排版順序）</label><input id="in-fl" value="${esc(P.floors.join(', '))}">
+      <h4>戰況</h4><div class="kv"><span>節點</span><span>${s.n}</span><span>連線</span><span>${P.links.length}</span><span>健康度</span><span>${HEALTH}%</span><span>問題怪</span><span>${ISSUES.length}</span><span>使用樓層</span><span>${s.floors}</span></div></div>
+      <h4>📏 線長上限（公尺，0＝不檢查）</h4>
+      <div class="row2" style="grid-template-columns:repeat(3,1fr)">${Object.keys(SIG).map(k=>`<div><label style="color:${SIG[k].color}">${k} ${SIG[k].name}</label><input type="number" min="0" data-ml="${k}" value="${(P.meta.maxLen||DEF_MAXLEN)[k]||0}"></div>`).join('')}</div>
+      <div style="color:var(--mute);font-size:11px;margin-top:4px">預設：網路 90 m（Cat.6 永久鏈路）、通訊 1200 m（RS-485）。依你的規範調整。</div>
+      ${mode==='plan'?`<h4>🗺 平面圖怎麼用</h4>
+      <div style="color:var(--mute);font-size:12px;line-height:1.7">
+      1. 上方選樓層，按「🖼 載入底圖」或直接把圖片拖進來／Ctrl+V 貼上。<br>
+      2. 左上「待部署」：把架構圖上的設備拖到圖上；點一下則連續部署同類設備。<br>
+      3. 先選一台上層（例 DDC），再點裝備庫或按數字鍵，在圖上點哪裡就放在哪裡、自動接到它下面（Esc 結束）。<br>
+      4. <kbd>Alt</kbd>+拖曳設備到另一台＝連線。<kbd>Del</kbd>＝移出平面圖（設備還在），<kbd>Shift</kbd>+<kbd>Del</kbd>＝刪除。<br>
+      5. 「📏 比例尺」點兩點、輸入公尺，就能估算線長、抓出太長的線。</div>`:''}
+      <h4>🎯 怎麼快速做架構圖</h4>
+      <div style="color:var(--mute);font-size:12px;line-height:1.7">
+      1. 左邊點「監控主機」，在畫布上點一下放置。<br>
+      2. 選取它，按數字鍵或點左邊的設備，新設備會自動接在它下面。<br>
+      3. 選 DDC、交換器等，用右邊「快速增兵」一次加 N 台。<br>
+      4. 從設備下方的圓點拖到另一台設備＝連線；拖到空白處＝選要加什麼。<br>
+      5. 選一整串 → <kbd>Ctrl</kbd>+<kbd>D</kbd> 複製到別的樓層。<br>
+      6. 清光 👾 問題怪，健康度 100% 拿三顆星，再匯出 PNG。</div>`;
+    $('#in-pn').onchange=e=>mutate(()=>{P.name=e.target.value.trim()||'未命名架構';});
+    $('#in-fl').onchange=e=>mutate(()=>{P.floors=e.target.value.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean);});
+    box.querySelectorAll('[data-ml]').forEach(i=>i.onchange=()=>mutate(()=>{P.meta.maxLen={...(P.meta.maxLen||DEF_MAXLEN),[i.dataset.ml]:Math.max(0,+i.value||0)};}));
+    return;
+  }
+  if(ids.length===1){
+    const n=byId[ids[0]],t=T(n),rar=RARITY[t.tier],sub=SUBS[t.sub],st=STATUS[n.id]||{use:{}};
+    const ins=inBy[n.id]||[],outs=outBy[n.id]||[];
+    const byT={};for(const l of outs){const c=byId[l.b];byT[c.t]=(byT[c.t]||0)+1;}
+    box.innerHTML=`<div class="hero" style="--rc:${rar.color}">
+      <div class="hero-top"><div class="hero-ic">${t.icon}</div><div><div class="rar">${rar.name} · ${sub.name}</div><div class="hero-type">${esc(t.name)} <small>${t.code}</small></div></div></div>
+      <label>名稱 <small>（F2）</small></label><input id="in-name" value="${esc(n.name)}" spellcheck="false">
+      <div class="row2"><div><label>樓層</label><select id="in-floor">${floorOpts(n.floor)}</select></div>
+      <div><label>類型</label><select id="in-type">${TYPES.map(x=>`<option value="${x.k}" ${x.k===n.t?'selected':''}>${x.icon} ${x.name}</option>`).join('')}</select></div></div>
+      <label>備註／型號</label><textarea id="in-note" spellcheck="false">${esc(n.note||'')}</textarea>
+      <h4>📍 平面圖</h4>${placed(n)?`<div class="li" style="cursor:default">已放在 <b>${esc(n.floor)}</b> 平面圖<span style="margin-left:auto;display:flex;gap:4px"><button id="b-pv">查看</button><button id="b-pu">移出</button></span></div>`
+        :`<div class="li" style="cursor:default;color:var(--warn)">還沒放上平面圖<span style="margin-left:auto"><button id="b-pd">去部署</button></span></div>`}
+      ${Object.keys(t.acc).length?`<h4>⚡ 通道能量 <small>數字可改＝這台的點數／埠數</small></h4>`+Object.keys(t.acc).map(s=>{const u=st.use[s]||0,c=ACC(n)[s],d=t.acc[s],own=n.acc&&s in n.acc;return `<div class="stat accrow"><span style="color:${SIG[s].color}">${s} ${SIG[s].name}</span><div class="bar"><i style="width:${c?Math.min(100,u/c*100):u?100:0}%;background:${u>c?'#ff4d4d':SIG[s].color}"></i></div><b class="${u>c?'bad':''}">${u} /</b><input type="number" min="0" max="9999" step="1" data-acc="${s}" value="${c}" class="${own?'own':''}" title="類型預設 ${d}${own?'（已自訂，清空＝恢復預設）':''}"></div>`;}).join('')+(n.acc?`<div class="accnote">✎ 已自訂（預設 ${Object.keys(n.acc).filter(s=>s in t.acc).map(s=>s+' '+t.acc[s]).join('、')}）<button id="b-accr">↺ 恢復預設</button></div>`:''):''}
+      ${t.up.length?`<h4>⬆ 上層 <small>可用：${t.up.map(s=>SIG[s].name).join('／')}</small></h4>`+(ins.length?ins.map(l=>`<div class="li" data-f="${l.a}">${T(byId[l.a]).icon} ${esc(byId[l.a].name)} ${sigChip(l.s)}<span class="x" data-ul="${l.id}" title="斷開">✕</span></div>`).join(''):`<div style="color:var(--warn);font-size:12px">⚠ 還沒接上層：從上層設備的下方圓點拖過來</div>`):''}
+      ${outs.length?`<h4>⬇ 下層 ${outs.length} 台</h4>`+Object.keys(byT).map(k=>`<div class="li" data-st="${k}">${TY[k].icon} ${TY[k].name} <b style="margin-left:auto">×${byT[k]}</b></div>`).join(''):''}
+      ${quickRow([n])}
+      <div class="btns"><button id="b-sp">＋ 新增下層…</button><button id="b-sub">🌳 選取子樹</button><button id="b-dup">📑 複製子樹</button><button class="danger" id="b-del">🗑 刪除</button></div></div>`;
+    $('#in-name').onchange=e=>mutate(()=>{n.name=e.target.value.trim();});
+    $('#in-floor').onchange=e=>mutate(()=>setFloor(n,e.target.value));
+    $('#in-type').onchange=e=>mutate(()=>{const auto=isAutoName(n,n.floor);n.t=e.target.value;delete n.acc;if(auto){n.name='';n.name=nextName(n.t,n.floor);}});
+    $('#in-note').onchange=e=>mutate(()=>{n.note=e.target.value;});
+    box.querySelectorAll('[data-acc]').forEach(i=>i.onchange=()=>mutate(()=>setAcc(n,i.dataset.acc,i.value)));
+    if($('#b-accr'))$('#b-accr').onclick=()=>mutate(()=>{delete n.acc;});
+    box.querySelectorAll('[data-f]').forEach(e=>e.onclick=ev=>{if(ev.target.dataset.ul)return;focusNode(e.dataset.f);});
+    box.querySelectorAll('[data-ul]').forEach(e=>e.onclick=()=>{const lid=e.dataset.ul;mutate(()=>{P.links=P.links.filter(l=>l.id!==lid);},{layout:true});});
+    box.querySelectorAll('[data-st]').forEach(e=>e.onclick=()=>{sel=new Set(outs.map(l=>l.b).filter(id=>byId[id].t===e.dataset.st));updateSel();updateInspector();});
+    bindQuick([n.id]);
+    $('#b-sp').onclick=()=>{const r=elRect(n.id);openSpawn(r.left,r.bottom+8,{parents:[n.id]});};
+    if($('#b-pv'))$('#b-pv').onclick=()=>{if(mode!=='plan')setMode('plan');focusNode(n.id);};
+    if($('#b-pu'))$('#b-pu').onclick=()=>unplace([n.id]);
+    if($('#b-pd'))$('#b-pd').onclick=()=>{if(mode!=='plan')setMode('plan');if(n.floor&&n.floor!==planFloor)setPlanFloor(n.floor);startDeploy(n.id);};
+    $('#b-sub').onclick=()=>{sel=subtreeIds(n.id);updateSel();updateInspector();};
+    $('#b-dup').onclick=()=>{sel=subtreeIds(n.id);duplicateSel();};
+    $('#b-del').onclick=deleteSel;
+    return;
+  }
+  // 多選
+  const ns=ids.map(id=>byId[id]);const byT={};ns.forEach(n=>byT[n.t]=(byT[n.t]||0)+1);
+  box.innerHTML=`<div class="hero" style="--rc:#5b8cff"><div class="hero-type">👥 已選取 ${ns.length} 台</div>
+    ${Object.keys(byT).map(k=>`<div class="li" data-st="${k}">${TY[k].icon} ${TY[k].name}<b style="margin-left:auto">×${byT[k]}</b></div>`).join('')}
+    <h4>🏢 一次改樓層</h4><div class="quick" style="grid-template-columns:1fr auto"><select id="m-floor">${floorOpts('')}</select><button id="m-fgo">套用</button></div>
+    <div style="color:var(--mute);font-size:11px;margin-top:3px">自動編號的名稱（例 TS-2F-03）會跟著換成新樓層的編號</div>
+    <h4>🏷 批次命名</h4><div class="quick" style="grid-template-columns:1fr 58px auto"><input id="m-pat" value="{代號}-{樓層}-{##}" spellcheck="false"><input id="m-start" type="number" value="1"><button id="m-rn">套用</button></div>
+    <div style="color:var(--mute);font-size:11px;margin-top:3px">{代號} {樓層} {類型} {##}＝流水號（# 數＝位數）。依樓層、由左到右、由上到下編號</div>
+    ${(()=>{const sg=[...new Set(ns.flatMap(n=>Object.keys(T(n).acc)))];if(!sg.length)return'';
+      return `<h4>⚡ 一次改通道數 <small>空白＝不變</small></h4><div class="accm">${sg.map(s=>{const vs=[...new Set(ns.filter(n=>s in T(n).acc).map(n=>ACC(n)[s]))];
+        return `<label style="color:${SIG[s].color}">${s} ${SIG[s].name}<input type="number" min="0" max="9999" data-macc="${s}" placeholder="${vs.length===1?vs[0]:vs.join('/')}"></label>`;}).join('')}</div>
+      <div class="quick" style="grid-template-columns:1fr auto auto;margin-top:6px"><span style="color:var(--mute);font-size:11px;align-self:center">只套用到有這種通道的設備</span><button id="m-accr">↺ 預設</button><button id="m-acc">套用</button></div>`;})()}
+    ${quickRow(ns)}
+    <div class="btns"><button id="m-lay">🧹 整隊</button><button id="m-dup">📑 複製</button>${ns.some(placed)?'<button id="m-unp">📤 移出平面圖</button>':''}<button class="danger" id="m-del">🗑 刪除</button></div></div>`;
+  if($('#m-unp'))$('#m-unp').onclick=()=>unplace(ids);
+  if($('#m-acc'))$('#m-acc').onclick=()=>{
+    const vals=[...box.querySelectorAll('[data-macc]')].filter(i=>i.value.trim()!=='');
+    if(!vals.length)return toast('先在要改的通道填數字');
+    let c=0;mutate(()=>ns.forEach(n=>{let hit=false;vals.forEach(i=>{if(i.dataset.macc in T(n).acc){setAcc(n,i.dataset.macc,i.value);hit=true;}});if(hit)c++;}));
+    toast(`已更新 ${c} 台的通道數`,'good');
+  };
+  if($('#m-accr'))$('#m-accr').onclick=()=>{let c=ns.filter(n=>n.acc).length;mutate(()=>ns.forEach(n=>{delete n.acc;}));toast(`已把 ${c} 台恢復成類型預設通道數`,'good');};
+  box.querySelectorAll('[data-st]').forEach(e=>e.onclick=()=>{sel=new Set(ids.filter(id=>byId[id].t===e.dataset.st));updateSel();updateInspector();});
+  $('#m-fgo').onclick=()=>{const f=$('#m-floor').value;mutate(()=>ns.forEach(n=>setFloor(n,f)));toast(`已把 ${ns.length} 台改到 ${f||'（無樓層）'}`,'good');};
+  $('#m-rn').onclick=()=>{
+    const pat=$('#m-pat').value,st=parseInt($('#m-start').value)||1;
+    const fi=f=>{const i=P.floors.indexOf(f);return i<0?999:i;};
+    const ord=[...ns].sort((a,b)=>fi(a.floor)-fi(b.floor)||a.y-b.y||a.x-b.x);
+    mutate(()=>ord.forEach((n,i)=>{n.name=pat.replace(/\{代號\}/g,T(n).code).replace(/\{樓層\}/g,n.floor||'').replace(/\{類型\}/g,T(n).name).replace(/\{(#+)\}/g,(m,h)=>String(st+i).padStart(h.length,'0')).replace(/--+/g,'-').replace(/^-|-$/g,'');}));
+    toast(`已重新命名 ${ns.length} 台`,'good');
+  };
+  bindQuick(ids);
+  $('#m-lay').onclick=doLayout;$('#m-dup').onclick=duplicateSel;$('#m-del').onclick=deleteSel;
+}
+function renderQuests(){
+  const s=gstats(),base=P.meta.qbase||[],pd=P.meta.qdone||[];let open=0;
+  const qs=QUESTS.map(q=>{const [a,b]=q.p(s);const done=pd.includes(q.id),tpl=!done&&base.includes(q.id),first=!prof.qdone[q.id];if(!done&&!tpl)open++;return{q,a,b,done,tpl,first};}).sort((x,y)=>(x.done||x.tpl)-(y.done||y.tpl));
+  const L=levelOf(prof.xp),nq=QUESTS.filter(q=>prof.qdone[q.id]).length;
+  $('#tab-quest').innerHTML=`<div class="hero" style="--rc:#ffd166;margin-bottom:10px"><div class="hero-top"><div class="hero-ic">🧑‍🔧</div><div><div class="rar">Lv.${L}</div><div class="hero-type">${titleOf(L)}</div><small>經驗值 ${prof.xp}／下一級 ${xpAt(L+1)}　·　首次通關 ${nq}/${QUESTS.length}</small></div></div></div>`+
+    `<div style="color:var(--mute);font-size:12px;margin:0 0 6px">這張圖的任務　${QUESTS.length-open}/${QUESTS.length}${P.meta.star3?'　·　★★★ 已三星':''}</div>`+
+    qs.map(({q,a,b,done,tpl,first})=>`<div class="q ${done||tpl?'done':''}"><div class="qt"><span>${done?'✅':tpl?'📄':'🗡'} ${q.n}</span><span style="color:var(--gold)">${tpl?'<small>範本已達成</small>':done?'':first?`+${q.xp} <small>首次</small>`:`+${Math.round(q.xp*REPEAT)}`}</span></div><div class="qd">${q.d}</div><div class="pb"><i style="width:${done||tpl?100:Math.max(0,Math.min(100,a/b*100))}%"></i></div></div>`).join('')+
+    `<div style="color:var(--mute);font-size:11px">每張圖都可以重新挑戰：第一次完成給全額經驗值，之後在別張圖完成給 30%。開範本或讀檔時已經達成的不算。經驗值記在這台電腦的瀏覽器裡。</div>`;
+  const bq=$('#bd-q');bq.style.display=open?'':'none';bq.textContent=open;
+  const mq=$('#mn-q');mq.style.display=bq.style.display;mq.textContent=bq.textContent;
+}
+// 目標卡：永遠告訴使用者「下一步做什麼」，點一下帶過去
+let goalKey='';
+function nextGoal(){
+  const n=P.nodes.length;
+  if(!n)return{k:'start',ic:'🎯',t:'第一步：放一台「監控主機」當指揮中心',go:()=>{if(mode!=='arch')setMode('arch');useType('server');}};
+  if(ISSUES.length){const e=ISSUES.find(i=>i.lv==='err')||ISSUES[0];
+    return{k:'iss',ic:'👾',cls:'bad',t:e.msg,n:`剩 ${ISSUES.length} 隻`,go:()=>focusNode(e.id,true)};}
+  const s=gstats(),base=P.meta.qbase||[],pd=P.meta.qdone||[];
+  const open=QUESTS.map(q=>{const [a,b]=q.p(s);return{q,a,b};}).filter(x=>!pd.includes(x.q.id)&&!base.includes(x.q.id));
+  // 依任務清單順序（本身就是由淺入深）；平面圖模式先看平面圖任務
+  const PLANQ=['q12','q13','q14'];if(mode==='plan')open.sort((x,y)=>PLANQ.includes(y.q.id)-PLANQ.includes(x.q.id));
+  if(open.length){const {q,a,b}=open[0];
+    return{k:'q'+q.id,ic:'🗡',t:`${q.n}：${q.d}`,a,b,n:b>1?`${Math.max(0,a)}/${b}`:'',go:openQuestTab};}
+  if(!P.meta.exported)return{k:'exp',ic:'📤',cls:'win',t:'任務全部完成！匯出 PNG／SVG 交付圖面',go:()=>isPhone()?openMenu():$('#b-exp').click()};
+  return{k:'done',ic:'🏆',cls:'win',t:`這張圖全部完成　健康度 ${HEALTH}%`,n:'★'.repeat(starsOf()),go:openQuestTab};
+}
+function openQuestTab(){if(isPhone()){if(sheet!=='quest')openSheet('quest');}else showTab('quest');}
+function updateGoal(){
+  const el=$('#goal');if(!el)return;const g=nextGoal();
+  el.className=g.cls||'';
+  el.innerHTML=`<span class="gi">${g.ic}</span><span class="gt">${esc(g.t)}</span>`+(g.b>1?`<span class="gp"><i style="width:${Math.max(0,Math.min(100,g.a/g.b*100))}%"></i></span>`:'')+(g.n?`<span class="gn">${esc(g.n)}</span>`:'');
+  el.onclick=()=>{sfx('click');g.go&&g.go();};
+  if(goalKey&&g.k!==goalKey){void el.offsetWidth;el.classList.add('pop');}
+  goalKey=g.k;
+}
+function renderIssues(){
+  const box=$('#tab-iss');
+  if(!ISSUES.length){box.innerHTML=`<div style="text-align:center;padding:30px 0"><div style="font-size:46px">🏆</div><b>沒有問題怪！</b><div style="color:var(--mute)">架構健康度 ${HEALTH}%</div></div>`;return;}
+  box.innerHTML=`<div style="margin-bottom:8px">👾 剩下 <b>${ISSUES.length}</b> 隻問題怪，點一下飛過去處理：</div>`+
+    ISSUES.slice(0,400).map((i,k)=>`<div class="iss" data-k="${k}"><span>${i.lv==='err'?'🔴':'🟡'}</span><span>${esc(i.msg)}</span></div>`).join('')+
+    (ISSUES.length>400?`<div style="color:var(--mute)">…還有 ${ISSUES.length-400} 筆</div>`:'')+
+    `<div class="btns"><button id="b-selorph">選取所有未接上層的設備</button></div>`;
+  box.querySelectorAll('.iss').forEach(e=>e.onclick=()=>focusNode(ISSUES[+e.dataset.k].id,true));
+  $('#b-selorph').onclick=()=>{sel=new Set(P.nodes.filter(n=>STATUS[n.id]&&STATUS[n.id].orphan).map(n=>n.id));updateSel();updateInspector();showTab('prop');};
+}
+function statTable(){
+  const floors=[...P.floors];P.nodes.forEach(n=>{if(n.floor&&!floors.includes(n.floor))floors.push(n.floor);});
+  const hasNone=P.nodes.some(n=>!n.floor);const cols=[...floors,...(hasNone?['']:[])];
+  const rows=[];
+  for(const t of TYPES){const ns=P.nodes.filter(n=>n.t===t.k);if(!ns.length)continue;rows.push({t,c:cols.map(f=>ns.filter(n=>n.floor===f).length),tot:ns.length});}
+  return{cols,rows};
+}
+function renderStats(){
+  const {cols,rows}=statTable();
+  const box=$('#tab-stat');
+  if(!rows.length){box.innerHTML=`<div style="color:var(--mute);padding:20px 0;text-align:center">背包是空的，先放幾台設備吧。</div>`;return;}
+  const sig={};P.links.forEach(l=>sig[l.s]=(sig[l.s]||0)+1);
+  box.innerHTML=`<h4>🎒 設備數量（依樓層）</h4><div style="overflow:auto"><table class="st"><tr><th>設備</th>${cols.map(f=>`<th>${esc(f||'無')}</th>`).join('')}<th>合計</th></tr>`+
+    rows.map(r=>`<tr><td>${r.t.icon} ${r.t.name}</td>${r.c.map(v=>`<td>${v||''}</td>`).join('')}<td><b>${r.tot}</b></td></tr>`).join('')+
+    `<tr class="tot"><td>合計</td>${cols.map((f,i)=>`<td>${rows.reduce((a,r)=>a+r.c[i],0)}</td>`).join('')}<td>${P.nodes.length}</td></tr></table></div>
+    <h4>🔗 連線數量（依訊號）</h4>${Object.keys(SIG).filter(s=>sig[s]).map(s=>`<div class="stat"><span style="color:${SIG[s].color}">${s} ${SIG[s].name}</span><div class="bar"><i style="width:${sig[s]/P.links.length*100}%;background:${SIG[s].color}"></i></div><b>${sig[s]}</b></div>`).join('')||'<small>還沒有連線</small>'}
+    ${(()=>{const len={},cnt={};for(const l of P.links)if(LEN[l.id]!=null){len[l.s]=(len[l.s]||0)+LEN[l.id];cnt[l.s]=(cnt[l.s]||0)+1;}
+      const ks=Object.keys(SIG).filter(k=>len[k]);
+      return ks.length?`<h4>📏 估算線長（平面圖直角距離）</h4><table class="st"><tr><th>訊號</th><th>條數</th><th>合計 m</th></tr>${ks.map(k=>`<tr><td style="color:${SIG[k].color}">${k} ${SIG[k].name}</td><td>${cnt[k]}/${sig[k]}</td><td>${len[k].toFixed(1)}</td></tr>`).join('')}</table><div style="color:var(--mute);font-size:11px;margin-top:3px">只算兩端都放在同一層、而且有比例尺的線；沒算垂直段與預留長度</div>`:'';})()}
+    <h4>📍 平面圖部署</h4>${P.floors.map(f=>{const ns=P.nodes.filter(n=>n.floor===f);if(!ns.length)return'';const k=ns.filter(placed).length;return `<div class="stat"><span>${esc(f)}</span><div class="bar"><i style="width:${k/ns.length*100}%;background:${k===ns.length?'#ffd166':'#2fb3ff'}"></i></div><b>${k}/${ns.length}</b></div>`;}).join('')||'<small>還沒有樓層</small>'}
+    <div class="btns"><button id="b-csv">📊 匯出 CSV（Excel 可開）</button></div>`;
+  $('#b-csv').onclick=exportCSV;
+}
+
+/* =====================================================================
+   裝備庫、快捷列
+   ===================================================================== */
+function renderPalette(){
+  const q=$('#palq').value.trim().toLowerCase();
+  const groups={};
+  for(const t of TYPES){if(q&&!(t.name.toLowerCase().includes(q)||t.code.toLowerCase().includes(q)||SUBS[t.sub].name.toLowerCase().includes(q)||t.kw.toLowerCase().includes(q)))continue;(groups[t.sub]=groups[t.sub]||[]).push(t);}
+  $('#pal').innerHTML=Object.keys(SUBS).filter(k=>groups[k]).map(k=>`<div class="pgroup"><div class="gh"><i style="background:${SUBS[k].color}"></i>${SUBS[k].name}</div><div class="pgrid">`+
+    groups[k].map(t=>`<div class="pcard" draggable="true" data-k="${t.k}" style="--c:${SUBS[t.sub].color};--rc:${RARITY[t.tier].color}" title="${esc(t.name)}（${RARITY[t.tier].name}）\n上行：${t.up.map(s=>SIG[s].name).join('／')||'最上層'}\n下行通道：${Object.entries(t.acc).map(([s,c])=>SIG[s].name+' '+c).join('、')||'無'}"><span class="ic">${t.icon}</span><div style="min-width:0"><div class="nm">${t.name}</div><div class="cd">${t.code}</div></div></div>`).join('')+`</div></div>`).join('');
+  $$('.pcard').forEach(c=>{
+    c.onclick=()=>{useType(c.dataset.k);if(isPhone())openSheet(null);};
+    c.ondragstart=e=>{e.dataTransfer.setData('text/plain','type:'+c.dataset.k);e.dataTransfer.effectAllowed='copy';};
+  });
+  highlightPalette();
+}
+function highlightPalette(){
+  const ps=[...sel].map(id=>byId[id]).filter(Boolean);
+  $$('.pcard').forEach(c=>{const t=TY[c.dataset.k];
+    if(!ps.length){c.classList.remove('ok','no');return;}
+    const ok=ps.some(p=>t.up.some(s=>ACC(p)[s]));c.classList.toggle('ok',ok);c.classList.toggle('no',!ok);});
+  $$('.slot').forEach(s=>{const k=s.dataset.k;s.classList.toggle('act',placeType===k);});
+}
+function renderHotbar(){
+  $('#hotbar').innerHTML=prof.hotbar.map((k,i)=>{const t=TY[k];return `<div class="slot" data-i="${i}" data-k="${k||''}" title="${t?t.name:'空'}（按 ${(i+1)%10}）"><span class="k">${(i+1)%10}</span>${t?`<span class="ic">${t.icon}</span><span class="nm">${t.name}</span>`:''}</div>`;}).join('');
+  $$('.slot').forEach(s=>{
+    s.onclick=()=>{if(s.dataset.k)useType(s.dataset.k);};
+    s.ondragover=e=>{e.preventDefault();s.classList.add('drag');};
+    s.ondragleave=()=>s.classList.remove('drag');
+    s.ondrop=e=>{e.preventDefault();e.stopPropagation();s.classList.remove('drag');const d=e.dataTransfer.getData('text/plain');if(d.startsWith('type:')){prof.hotbar[+s.dataset.i]=d.slice(5);saveProf();renderHotbar();toast(`快捷鍵 ${(+s.dataset.i+1)%10} ＝ ${TY[d.slice(5)].name}`);}};
+  });
+  highlightPalette();
+}
+function useType(k,qty=1){
+  if(mode==='plan'){setPlace(placeType===k?null:k);return;} // 平面圖：一定要點位置
+  const ps=[...sel].filter(id=>byId[id]);
+  if(ps.length){spawnChildren(ps,k,qty);return;}
+  setPlace(placeType===k?null:k);
+}
+function planParent(k){return[...sel].map(id=>byId[id]).find(p=>p&&TY[k].up.some(s=>ACC(p)[s]))||null;}
+function setPlace(k){
+  placeType=k;placeNodeId=null;svg.classList.toggle('placing',!!k);
+  const g=$('#ghost');
+  if(k){
+    const n={id:'_g',t:k,name:nextName(k,mode==='plan'?planFloor:floorF),floor:'',x:0,y:0,note:''};
+    if(mode==='plan'){g.innerHTML=`<g style="transform:scale(var(--ps))">${pinInner(n)}</g>`;const par=planParent(k);
+      hint(`放置 ${TY[k].icon} ${TY[k].name}：在圖上點哪裡就放哪裡${par?`，自動接到 ${par.name}`:''}；點在設備上＝接到那台下面；Esc 結束`);}
+    else{g.innerHTML=nodeSVG(n,false).replace(/transform="[^"]*"/,'');
+      hint(`放置模式：${TY[k].icon} ${TY[k].name} — 點畫布放置；點設備＝接在它下面；按住 Shift 連續放；Esc 結束`);}
+    g.style.display=IS_TOUCH?'none':'';moveGhost();
+  }else{g.style.display='none';hint('');}
+  highlightPalette();if(mode==='plan')renderTray();
+}
+function hint(t){const h=$('#modehint');h.style.display=t?'block':'none';$('#goal').style.visibility=t?'hidden':'';
+  h.innerHTML=t?esc(IS_TOUCH?t.replace(/；?(按住 Shift 連續放；)?Esc 結束/,''):t)+(IS_TOUCH?'<b class="hx">✕ 結束</b>':''):'';}
+function moveGhost(){
+  if(!placeType&&!placeNodeId)return;
+  if(mode==='plan')$('#ghost').setAttribute('transform',`translate(${lastWorld.x},${lastWorld.y})`);
+  else $('#ghost').setAttribute('transform',`translate(${lastWorld.x-NW/2},${lastWorld.y-NH/2})`);
+}
+function elRect(id){
+  const e=(mode==='plan'&&pinEl[id])||(mode==='arch'&&nodeEl[id]);
+  if(e)return e.getBoundingClientRect();
+  const r=svg.getBoundingClientRect();return{left:r.left+r.width/2-140,bottom:r.top+r.height/3};
+}
+
+/* =====================================================================
+   平面圖
+   ===================================================================== */
+function pinInner(n){
+  const t=T(n),c=SUBS[t.sub].color,big=Object.keys(t.acc).length>0;
+  const sh=big?`<rect class="pin-bg" x="-16" y="-16" width="32" height="32" rx="8" style="stroke:${c}"/>`:`<circle class="pin-bg" r="13" style="stroke:${c}"/>`;
+  return `<title>${esc(n.name)}（${esc(t.name)}）</title><circle class="pin-ring" r="${big?25:21}"/>${sh}<text class="pin-ic" y="1" text-anchor="middle" dominant-baseline="central" font-size="${big?17:14}">${t.icon}</text><text class="pin-lb" y="${big?31:27}" text-anchor="middle">${esc(n.name)}</text>`;
+}
+function pinStyle(n){const q=pinXY(n);return `transform:translate(${q.x}px,${q.y}px) scale(var(--ps))`;}
+let planBgKey='';
+function renderPlan(){
+  const f=planFloor,pl=planOf(f),s=planSize(f);
+  const key=f+'|'+(pl&&pl.img?pl.img.length+':'+pl.w:'none')+'|'+(prof.planInv?1:0)+'|'+P.floors.length;
+  if(key!==planBgKey){
+    planBgKey=key;
+    $('#pl-bg').innerHTML=pl&&pl.img
+      ?`<rect class="pl-frame${prof.planInv?' inv':''}" width="${s.w}" height="${s.h}"/><image class="${prof.planInv?'pl-inv':''}" href="${pl.img}" width="${s.w}" height="${s.h}" preserveAspectRatio="none"/>`
+      :`<rect class="pl-empty" width="${s.w}" height="${s.h}" rx="24"/><text class="pl-hint" x="${s.w/2}" y="${s.h/2-30}" text-anchor="middle">${f?esc(f)+' 還沒有平面圖':'請先在右側「專案」設定樓層'}</text><text class="pl-hint" style="font-size:60px;font-weight:400" x="${s.w/2}" y="${s.h/2+70}" text-anchor="middle">按上方「🖼 載入底圖」，或把圖片拖進來、Ctrl+V 貼上；沒有底圖也可以先放設備</text>`;
+  }
+  const lmap={};
+  $('#pl-links').innerHTML=P.links.filter(l=>{const a=byId[l.a],b=byId[l.b];return a&&b&&onPlan(a)&&onPlan(b);}).map(l=>{lmap[l.id]=l;
+    const p=pinXY(byId[l.a]),q=pinXY(byId[l.b]);return `<line class="pl-line" data-lid="${l.id}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${SIG[l.s].color}"/>`;}).join('');
+  plineEl={};$('#pl-links').querySelectorAll('line').forEach(e=>plineEl[e.dataset.lid]={e,l:lmap[e.dataset.lid]});
+  $('#pl-pins').innerHTML=P.nodes.filter(onPlan).sort((a,b)=>T(b).tier-T(a).tier).map(n=>{const st=STATUS[n.id]||{};
+    const cls=['pin'];if(st.over)cls.push('over');if(st.orphan)cls.push('orphan');if(FAR.has(n.id))cls.push('far');
+    return `<g class="${cls.join(' ')}" data-id="${n.id}" style="${pinStyle(n)}">${pinInner(n)}</g>`;}).join('');
+  pinEl={};$('#pl-pins').querySelectorAll('.pin').forEach(g=>pinEl[g.dataset.id]=g);
+  svg.classList.toggle('nolbl',!prof.planLbl);svg.classList.toggle('nolines',!prof.planLines);
+  renderCal();renderTray();renderFloorTabs();updateScalebar();
+}
+function updatePlanGeom(){
+  for(const id in pinEl){const n=byId[id];if(n&&placed(n))pinEl[id].style.transform=pinStyle(n).slice(10);}
+  for(const lid in plineEl){const {e,l}=plineEl[lid];const a=byId[l.a],b=byId[l.b];if(!a||!b)continue;const p=pinXY(a),q=pinXY(b);
+    e.setAttribute('x1',p.x);e.setAttribute('y1',p.y);e.setAttribute('x2',q.x);e.setAttribute('y2',q.y);}
+}
+function trayQueue(t){return P.nodes.filter(x=>x.t===t&&!placed(x)&&(x.floor===planFloor||!x.floor)).sort((a,b)=>(a.floor?0:1)-(b.floor?0:1)||natCmp(a.name,b.name));}
+function renderTray(){
+  const tr=$('#tray');if(mode!=='plan')return;
+  const here=P.nodes.filter(n=>n.floor===planFloor&&!placed(n)),none=P.nodes.filter(n=>!n.floor);
+  const grp=arr=>{const g={};arr.forEach(n=>(g[n.t]=g[n.t]||[]).push(n));
+    return Object.keys(g).sort((a,b)=>TY[a].tier-TY[b].tier||TY[a].idx-TY[b].idx).map(k=>`<div class="tg">${TY[k].icon} ${TY[k].name} ×${g[k].length}</div>`+
+      g[k].sort((a,b)=>natCmp(a.name,b.name)).slice(0,80).map(n=>`<div class="ti${placeNodeId===n.id?' act':''}" draggable="true" data-id="${n.id}">${T(n).icon} ${esc(n.name)}</div>`).join('')+(g[k].length>80?`<div class="tg">…還有 ${g[k].length-80} 台</div>`:'')).join('');};
+  const all=P.nodes.filter(n=>n.floor===planFloor);
+  tr.classList.toggle('min',!!prof.trayMin);
+  tr.innerHTML=`<div class="th">📦 待部署 <b>${here.length}</b>${none.length?` <small style="display:inline">＋未分樓層 ${none.length}</small>`:''}<span style="float:right">${prof.trayMin?'▸':'▾'}</span><small>拖到圖上；或點一下，再到圖上點位置（同類會接著部署）</small></div><div class="tl">`+
+    (here.length?grp(here):`<div style="padding:10px 6px;color:var(--mute);font-size:12px">${all.length?'🏆 這層全部部署完成！':'這層還沒有設備。用裝備庫直接在圖上放，或在架構圖把設備設成這層。'}</div>`)+
+    (none.length?`<div class="tg" style="color:var(--warn)">── 未分樓層（放上來就算 ${esc(planFloor)}）──</div>`+grp(none):'')+`</div>`;
+  tr.querySelector('.th').onclick=()=>{prof.trayMin=!prof.trayMin;saveProf();renderTray();};
+  tr.querySelectorAll('.ti').forEach(e=>{
+    e.onclick=()=>placeNodeId===e.dataset.id?setPlace(null):startDeploy(e.dataset.id);
+    e.ondragstart=ev=>{ev.dataTransfer.setData('text/plain','node:'+e.dataset.id);ev.dataTransfer.effectAllowed='move';};
+  });
+}
+function renderFloorTabs(){
+  $('#fl-tabs').innerHTML=P.floors.map(f=>{const ns=P.nodes.filter(n=>n.floor===f),k=ns.filter(placed).length,done=ns.length>0&&k===ns.length;
+    return `<button class="ft${f===planFloor?' on':''}${done?' done':''}" data-f="${esc(f)}" title="${esc(f)}：已部署 ${k}/${ns.length} 台${planOf(f)&&planOf(f).img?'':'（還沒有底圖）'}">${done?'⭐ ':''}${esc(f)}<small>${k}/${ns.length}</small>${planOf(f)&&planOf(f).img?'':'<small>∅</small>'}<i style="width:${ns.length?k/ns.length*100:0}%"></i></button>`;}).join('')||'<small style="color:var(--mute)">先在右側「專案」設定樓層</small>';
+  $$('#fl-tabs .ft').forEach(b=>b.onclick=()=>setPlanFloor(b.dataset.f));
+  const pl=planOf(planFloor);
+  $('#pl-inv').classList.toggle('on',!!prof.planInv);$('#pl-lbl').classList.toggle('on',!!prof.planLbl);$('#pl-lines').classList.toggle('on',!!prof.planLines);
+  $('#pl-cal').classList.toggle('on',planTool==='cal');$('#pl-cal').textContent=pl&&pl.mpp?'📏 比例尺 ✓':'📏 比例尺';
+  $('#pl-del').style.display=pl&&pl.img?'':'none';
+  const fb=$('#floorbar');$('#tray').style.top=(fb.offsetTop+fb.offsetHeight+8)+'px';$('#tray').style.maxHeight=`calc(100% - ${fb.offsetTop+fb.offsetHeight+180}px)`;
+  $('#modehint').style.top=(fb.offsetTop+fb.offsetHeight+8)+'px';$('#goal').style.top=$('#modehint').style.top;
+}
+function pickPlanFloor(){
+  const s1=[...sel].map(id=>byId[id]).find(n=>n&&n.floor&&P.floors.includes(n.floor));if(s1)return s1.floor;
+  return P.floors.find(f=>P.nodes.some(n=>n.floor===f))||P.floors[0]||'';
+}
+function setMode(m){
+  if(m===mode)return;
+  finishAnim();setPlace(null);planTool=null;calPts=[];drag=null;
+  if(mode==='arch')views.arch={...view};else views.plan[planFloor]={...view};
+  mode=m;$('#app').classList.toggle('plan',m==='plan');
+  if(m==='arch'){$('#modehint').style.top='';$('#goal').style.top='';}
+  $('#g-arch').style.display=m==='arch'?'':'none';$('#g-plan').style.display=m==='plan'?'':'none';
+  $('#ms-arch').classList.toggle('on',m==='arch');$('#ms-plan').classList.toggle('on',m==='plan');
+  $('#mn-mode').innerHTML=m==='plan'?'🧬<small>架構圖</small>':'🗺<small>平面圖</small>';syncMact();
+  if(m==='plan'){if(!P.floors.includes(planFloor))planFloor=pickPlanFloor();planBgKey='';}
+  render();
+  const v=m==='plan'?views.plan[planFloor]:views.arch;
+  if(v){view={...v};applyView();}else fitView(false);
+  hideMenus();sfx('click');
+}
+function setPlanFloor(f){
+  if(f===planFloor)return;
+  views.plan[planFloor]={...view};planFloor=f;
+  const k=placeType;setPlace(null);planTool=null;calPts=[];
+  renderPlan();updateSel();updateInspector();
+  const v=views.plan[f];if(v){view={...v};applyView();}else fitView(false);
+  if(k)setPlace(k);drawMinimap();
+}
+function startDeploy(id){
+  const n=byId[id];if(!n)return;
+  setPlace(null);placeNodeId=id;svg.classList.add('placing');
+  if(isPhone()&&!prof.trayMin){prof.trayMin=true;saveProf();} // 手機：收起清單，讓出畫面點位置
+  const g=$('#ghost');g.innerHTML=`<g style="transform:scale(var(--ps))">${pinInner(n)}</g>`;g.style.display=IS_TOUCH?'none':'';
+  const left=trayQueue(n.t).length;
+  hint(`部署 ${T(n).icon} ${n.name}：在圖上點位置${left>1?`（同類還有 ${left-1} 台，會接著部署）`:''}；Esc 結束`);
+  renderTray();moveGhost();
+}
+function deployAt(w,id=placeNodeId){
+  const n=byId[id];if(!n){setPlace(null);return;}
+  const q=toPct(w);
+  mutate(()=>{if(n.floor!==planFloor)setFloor(n,planFloor);n.px=q.px;n.py=q.py;});
+  reward(2,w);sfx('place');
+  if(id!==placeNodeId)return;
+  const next=trayQueue(n.t)[0];
+  if(next)startDeploy(next.id);else{setPlace(null);toast(`${T(n).name} 都部署好了`,'good');}
+}
+function placeOnPlanNew(tk,at,qty=1,parent=null){
+  if(!planFloor)return toast('請先在右側「專案」設定樓層','err');
+  const par=parent||planParent(tk),made=[];
+  mutate(()=>{for(let i=0;i<qty;i++){
+    const a=par?childSlot(par):archFree();
+    const n=makeNode(tk,a.x+(par?0:i*(NW+GAPX)),a.y,planFloor);
+    const q=toPct({x:at.x+i*30/view.k,y:at.y});n.px=q.px;n.py=q.py;P.nodes.push(n);
+    if(par)P.links.push({id:uid(),a:par.id,b:n.id,s:pickSignal(par,n)});
+    made.push(n.id);}},{layout:true,anchor:par?par.id:null});
+  if(!placeType){sel=new Set(made);updateSel();updateInspector();}
+  reward(qty*(par?3:2),at);sfx('place');
+  return made;
+}
+function unplace(ids){
+  const ns=ids.map(id=>byId[id]).filter(n=>n&&placed(n));if(!ns.length)return;
+  mutate(()=>ns.forEach(n=>{delete n.px;delete n.py;}));sfx('del');
+  toast(`已把 ${ns.length} 台移回「待部署」（設備還在架構圖上）`);
+}
+/* ---------- 底圖 ---------- */
+function loadPlanImage(file){
+  if(!planFloor)return toast('請先在右側「專案」設定樓層','err');
+  if(!file||!/^image\//.test(file.type))return toast('目前只支援圖片（PNG、JPG、WebP）。DWG、PDF 請先轉成圖片再載入','err');
+  const old=planOf(planFloor);
+  if(old&&old.img&&!confirm(`${planFloor} 已經有底圖，要換成「${file.name}」嗎？\n設備位置會照比例保留在圖上相同的相對位置。`))return;
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    let w=img.naturalWidth,h=img.naturalHeight;const sc=Math.min(1,5000/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+    let data=c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',0.9);if(data.length>8e6)data=c.toDataURL('image/jpeg',0.86);
+    const before=ISSUES.length,mpp=old&&old.mpp?old.mpp*(old.w/w):null;
+    P.plans[planFloor]={img:data,w,h,mpp,name:file.name};
+    planBgKey='';render();fitView();afterChange(before);sfx('quest');
+    toast(`🖼 ${planFloor} 底圖已載入（${w}×${h}）${mpp?'，比例尺已依新圖換算':'。下一步：用「📏 比例尺」設定比例'}`,'good');
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('這張圖片讀不進來','err');};
+  img.src=url;
+}
+function removePlanImage(){
+  const pl=planOf(planFloor);if(!pl||!pl.img)return;
+  if(!confirm(`移除 ${planFloor} 的底圖「${pl.name||''}」？\n設備位置會保留；這個動作不能用 Ctrl+Z 復原。`))return;
+  const before=ISSUES.length;delete P.plans[planFloor];planBgKey='';render();afterChange(before);toast(`已移除 ${planFloor} 的底圖`);
+}
+/* ---------- 比例尺 ---------- */
+function startCal(){
+  if(planTool==='cal'){planTool=null;calPts=[];renderCal();hint('');svg.classList.remove('placing');renderFloorTabs();return;}
+  setPlace(null);planTool='cal';calPts=[];svg.classList.add('placing');renderFloorTabs();
+  hint('📏 比例尺：在圖上點第一點（例如一面牆或柱距的一端）；Esc 取消');
+}
+function renderCal(cur){
+  const g=$('#pl-calg');if(!g)return;
+  if(planTool!=='cal'||!calPts.length){g.innerHTML='';return;}
+  const a=calPts[0],b=calPts[1]||cur;
+  g.innerHTML=(b?`<line class="cal-ln" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`:'')+[a,b].filter(Boolean).map(p=>`<circle class="cal-pt" r="6" style="transform:translate(${p.x}px,${p.y}px) scale(var(--ps))"/>`).join('');
+}
+function calClick(w){
+  calPts.push(w);renderCal();
+  if(calPts.length<2){hint('📏 比例尺：再點第二點；Esc 取消');return;}
+  const [a,b]=calPts,d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(d<2){calPts=[];renderCal();return;}
+  setTimeout(()=>{
+    const pl0=P.plans[planFloor];
+    const v=prompt('這兩點之間的實際距離是幾公尺？',pl0&&pl0.mpp?(d*pl0.mpp).toFixed(2):'10');
+    const m=parseFloat(v);planTool=null;calPts=[];renderCal();hint('');svg.classList.remove('placing');
+    if(!(m>0)){renderFloorTabs();return toast('已取消比例尺');}
+    const before=ISSUES.length,s=planSize();
+    P.plans[planFloor]=Object.assign(P.plans[planFloor]||{img:null,w:s.w,h:s.h},{mpp:m/d});
+    render();afterChange(before);sfx('quest');
+    toast(`📏 ${planFloor} 比例尺：圖上 100 px ＝ ${(m/d*100).toFixed(2)} m`,'good');
+  },20);
+}
+function updateScalebar(){
+  const sb=$('#scalebar');const pl=planOf(planFloor);
+  if(mode!=='plan'||!pl||!pl.mpp){sb.classList.remove('on');return;}
+  sb.classList.add('on');
+  const target=120/view.k*pl.mpp,pow=Math.pow(10,Math.floor(Math.log10(target)));
+  const nice=[1,2,5,10].map(x=>x*pow).filter(x=>x<=target).pop()||pow;
+  sb.querySelector('i').style.width=(nice/pl.mpp*view.k)+'px';sb.querySelector('span').textContent=(+nice.toPrecision(3))+' m';
+}
+/* ---------- 平面圖匯出 ---------- */
+function exportPlanSVG(){
+  reindex();analyze();
+  const f=planFloor,pl=planOf(f),s=planSize(f),ps=Math.max(1,Math.max(s.w,s.h)/1100),head=Math.round(74*ps);
+  const pins=P.nodes.filter(onPlan);
+  const lines=P.links.filter(l=>byId[l.a]&&byId[l.b]&&onPlan(byId[l.a])&&onPlan(byId[l.b])).map(l=>{const p=pinXY(byId[l.a]),q=pinXY(byId[l.b]);
+    return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${SIG[l.s].color}" stroke-width="${2*ps}" stroke-dasharray="${6*ps} ${4*ps}"/>`;}).join('');
+  const subs=[...new Set(pins.map(n=>T(n).sub))];
+  const lg=subs.map((k,i)=>`<g transform="translate(${i*110},0)"><circle cx="6" cy="-4" r="6" fill="none" stroke="${SUBS[k].color}" stroke-width="3"/><text class="lg" x="18" y="0">${SUBS[k].name}</text></g>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${s.w}" height="${s.h+head}" viewBox="0 0 ${s.w} ${s.h+head}"><style>${DCSS}</style><g class="light"><rect class="bg" width="100%" height="100%"/>
+<g transform="translate(${20*ps},${6*ps}) scale(${ps})"><text class="ttl" x="0" y="32">${esc(P.name)}　${esc(f)} 平面圖</text><text class="sub" x="0" y="56">${new Date().toLocaleDateString('zh-TW')}　設備 ${pins.length} 台${pl&&pl.mpp?`　比例尺 100 px＝${(pl.mpp*100).toFixed(2)} m`:''}</text><g transform="translate(560,56)">${lg}</g></g>
+<g transform="translate(0,${head})">${pl&&pl.img?`<image xlink:href="${pl.img}" width="${s.w}" height="${s.h}" preserveAspectRatio="none"/>`:''}${lines}${pins.map(n=>{const q=pinXY(n);return `<g transform="translate(${q.x},${q.y}) scale(${ps})">${pinInner(n)}</g>`;}).join('')}</g></g></svg>`;
+}
+function exportPlan(kind){
+  if(!planFloor||!P.floors.includes(planFloor))planFloor=pickPlanFloor();
+  if(!planFloor)return toast('還沒有樓層','err');
+  const svgs=exportPlanSVG(),name=fname('').replace(/\.$/,'')+`_${planFloor}平面圖.`;
+  if(kind==='svg'){download(new Blob([svgs],{type:'image/svg+xml'}),name+'svg');toast(`📐 已匯出 ${planFloor} 平面圖 SVG`,'good');markExported();return;}
+  svgToPNG(svgs,1,name+'png',`🗺 已匯出 ${planFloor} 平面圖 PNG`);
+}
+
+/* =====================================================================
+   畫布操作
+   ===================================================================== */
+function local(e){const r=svg.getBoundingClientRect();return{sx:e.clientX-r.left,sy:e.clientY-r.top};}
+const toWorld=(sx,sy)=>({x:(sx-view.x)/view.k,y:(sy-view.y)/view.k});
+let drag=null,spaceDown=false,geomRaf=0;
+function scheduleGeom(){if(!geomRaf)geomRaf=requestAnimationFrame(()=>{geomRaf=0;updateGeometry();});}
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+/* ---------- 觸控：雙指縮放、單指平移、長按選單、連線／多選工具 ---------- */
+const touches=new Map();let pinch=null,lpT=0,touchTool=null;
+const zoomLim=()=>mode==='plan'?[0.02,4]:[0.08,3];
+const addKey=e=>e.shiftKey||e.ctrlKey||touchTool==='multi';
+function cancelTools(){
+  hideMenus();
+  if(planTool){planTool=null;calPts=[];renderCal();hint('');svg.classList.remove('placing');renderFloorTabs();return true;}
+  if(placeType||placeNodeId){setPlace(null);return true;}
+  return false;
+}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+function setTouchTool(t){touchTool=touchTool===t?null:t;syncMact();
+  if(touchTool==='link')toast(mode==='plan'?'🔗 連線：從一台拖到另一台':'🔗 連線：從上層設備拖到下層設備（拖到空白處＝新增下層）');
+  else if(touchTool==='multi')toast('☑ 多選：點設備加選／取消，空白處拖曳＝框選');}
+function startPinch(){
+  clearTimeout(lpT);
+  if(drag){$('#tmp').style.display='none';$('#boxsel').style.display='none';
+    if(drag.hover){const el=nodeEl[drag.hover]||pinEl[drag.hover];if(el)el.classList.remove('tgt-ok','tgt-bad');}
+    if((drag.mode==='move'||drag.mode==='pmove')&&drag.moved){const before=ISSUES.length;if(drag.mode==='pmove')render();afterChange(before);}
+    drag=null;svg.classList.remove('panning');}
+  const [a,b]=[...touches.values()],r=svg.getBoundingClientRect();
+  const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+  pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,k0:view.k,wx:(mx-view.x)/view.k,wy:(my-view.y)/view.k};
+}
+function movePinch(){
+  const [a,b]=[...touches.values()],r=svg.getBoundingClientRect();
+  const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top,[lo,hi]=zoomLim();
+  const k=clamp(pinch.k0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,lo,hi);
+  view.k=k;view.x=mx-pinch.wx*k;view.y=my-pinch.wy*k;applyView();
+}
+function longPress(cx,cy,nid){
+  if(drag&&drag.moved)return;
+  drag=null;$('#boxsel').style.display='none';svg.classList.remove('panning');
+  if(navigator.vibrate)navigator.vibrate(12);
+  openCtx(cx,cy,nid);
+}
+svg.addEventListener('pointerdown',onDown);
+function onDown(e){
+  hideMenus();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  const {sx,sy}=local(e),w=toWorld(sx,sy);lastWorld=w;
+  const portEl=e.target.closest('.port-out'),nodeEl_=e.target.closest(mode==='plan'?'.pin':'.node'),lk=e.target.closest('.lk');
+  if(e.pointerType==='touch'&&!e.__replay){
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx0:e.clientX,sy0:e.clientY});
+    if(touches.size===2){startPinch();return;}
+    if(touches.size>2)return;
+    // 放置／部署／比例尺：手指放開才算點（這樣雙指縮放、單指平移不會誤放）
+    if(placeType||placeNodeId||planTool){drag={mode:'pan',sx,sy,vx:view.x,vy:view.y,btn:0,moved:false,replay:e};svg.setPointerCapture(e.pointerId);return;}
+    if(!placeType&&!placeNodeId&&!planTool&&touchTool!=='link'){const cx=e.clientX,cy=e.clientY,nid=nodeEl_&&nodeEl_.dataset.id;clearTimeout(lpT);lpT=setTimeout(()=>longPress(cx,cy,nid),520);}
+  }
+  if(e.button===1||e.button===2||spaceDown){drag={mode:'pan',sx,sy,vx:view.x,vy:view.y,btn:e.button,moved:false,nid:nodeEl_&&nodeEl_.dataset.id,cx:e.clientX,cy:e.clientY};svg.setPointerCapture(e.pointerId);svg.classList.add('panning');e.preventDefault();return;}
+  if(e.button!==0)return;
+  if(mode==='plan'){planDown(e,sx,sy,w,nodeEl_);return;}
+  if(placeType){
+    if(nodeEl_)spawnChildren([nodeEl_.dataset.id],placeType,1);else placeAt(placeType,w);
+    if(!e.shiftKey)setPlace(null);return;
+  }
+  if((portEl||touchTool==='link')&&nodeEl_){drag={mode:'link',from:nodeEl_.dataset.id,cx:e.clientX,cy:e.clientY,hover:null};svg.setPointerCapture(e.pointerId);return;}
+  if(nodeEl_){
+    const id=nodeEl_.dataset.id,add=addKey(e);
+    if(add){if(sel.has(id))sel.delete(id);else sel.add(id);selLink=null;updateSel();updateInspector();}
+    else if(!sel.has(id)){selectOnly(id);showTab('prop');}
+    drag={mode:'move',sx,sy,start:new Map([...sel].map(i=>[i,{x:byId[i].x,y:byId[i].y}])),moved:false,clickId:id,add};
+    svg.setPointerCapture(e.pointerId);return;
+  }
+  if(lk){selectLink(lk.dataset.lid);return;}
+  if(e.pointerType==='touch'&&touchTool!=='multi'){drag={mode:'pan',sx,sy,vx:view.x,vy:view.y,btn:0,moved:false,tap:true};svg.setPointerCapture(e.pointerId);return;}
+  if(!addKey(e))clearSel();
+  drag={mode:'box',wx:w.x,wy:w.y,base:new Set(sel)};svg.setPointerCapture(e.pointerId);
+}
+svg.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'&&touches.has(e.pointerId)){
+    const t=touches.get(e.pointerId);t.x=e.clientX;t.y=e.clientY;
+    if(!t.far&&Math.hypot(t.x-t.sx0,t.y-t.sy0)>9){t.far=true;clearTimeout(lpT);}
+    if(pinch){if(touches.size>=2)movePinch();return;}
+  }
+  const {sx,sy}=local(e),w=toWorld(sx,sy);lastWorld=w;moveGhost();
+  if(planTool==='cal'&&calPts.length===1)renderCal(w);
+  if(!drag)return;
+  if(drag.moved||(drag.sx!=null&&Math.hypot(sx-drag.sx,sy-drag.sy)>9))clearTimeout(lpT);
+  if(drag.mode==='pan'){if(Math.hypot(sx-drag.sx,sy-drag.sy)>4)drag.moved=true;view.x=drag.vx+sx-drag.sx;view.y=drag.vy+sy-drag.sy;applyView();return;}
+  if(drag.mode==='move'){
+    if(!drag.moved){if(Math.hypot(sx-drag.sx,sy-drag.sy)<4)return;drag.moved=true;finishAnim();pushUndo();}
+    const dx=(sx-drag.sx)/view.k,dy=(sy-drag.sy)/view.k;
+    for(const [id,p] of drag.start){const n=byId[id];if(n){n.x=snapv(p.x+dx);n.y=snapv(p.y+dy);}}
+    scheduleGeom();return;
+  }
+  if(drag.mode==='link'){
+    const a=byId[drag.from];const tmp=$('#tmp');tmp.style.display='';
+    tmp.setAttribute('d',`M${a.x+NW/2},${a.y+NH}L${w.x},${w.y}`);
+    const el=document.elementFromPoint(e.clientX,e.clientY),ne=el&&el.closest&&el.closest('.node');
+    const hid=ne&&ne.dataset.id!==drag.from?ne.dataset.id:null;
+    if(drag.hover!==hid){
+      if(drag.hover&&nodeEl[drag.hover])nodeEl[drag.hover].classList.remove('tgt-ok','tgt-bad');
+      drag.hover=hid;
+      if(hid){const b=byId[hid];const ok=!linkCheck(a,b).err||(!linkCheck(b,a).err&&T(b).tier<=T(a).tier);nodeEl[hid].classList.add(ok?'tgt-ok':'tgt-bad');}
+    }
+    return;
+  }
+  if(drag.mode==='pmove'){
+    if(!drag.moved){if(Math.hypot(sx-drag.sx,sy-drag.sy)<4)return;drag.moved=true;pushUndo();}
+    const ps=planSize(),dx=(sx-drag.sx)/view.k/ps.w*100,dy=(sy-drag.sy)/view.k/ps.h*100;
+    for(const [id,p] of drag.start){const n=byId[id];if(n){n.px=+clamp(p.px+dx,0,100).toFixed(2);n.py=+clamp(p.py+dy,0,100).toFixed(2);}}
+    scheduleGeom();return;
+  }
+  if(drag.mode==='plink'){
+    const a=byId[drag.from],p=pinXY(a),tmp=$('#tmp');tmp.style.display='';tmp.setAttribute('d',`M${p.x},${p.y}L${w.x},${w.y}`);
+    const el=document.elementFromPoint(e.clientX,e.clientY),pe=el&&el.closest&&el.closest('.pin');
+    const hid=pe&&pe.dataset.id!==drag.from?pe.dataset.id:null;
+    if(drag.hover!==hid){
+      if(drag.hover&&pinEl[drag.hover])pinEl[drag.hover].classList.remove('tgt-ok','tgt-bad');
+      drag.hover=hid;
+      if(hid){const b=byId[hid];const ok=!linkCheck(a,b).err||(!linkCheck(b,a).err&&T(b).tier<=T(a).tier);pinEl[hid].classList.add(ok?'tgt-ok':'tgt-bad');}
+    }
+    return;
+  }
+  if(drag.mode==='box'){
+    const x=Math.min(drag.wx,w.x),y=Math.min(drag.wy,w.y),W=Math.abs(w.x-drag.wx),H=Math.abs(w.y-drag.wy);
+    const r=$('#boxsel');r.style.display='';r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',W);r.setAttribute('height',H);
+    const s=new Set(drag.base);
+    if(mode==='plan'){for(const n of P.nodes)if(onPlan(n)){const q=pinXY(n);if(q.x>=x&&q.x<=x+W&&q.y>=y&&q.y<=y+H)s.add(n.id);}}
+    else for(const n of P.nodes)if(n.x<x+W&&n.x+NW>x&&n.y<y+H&&n.y+NH>y&&(!floorF||n.floor===floorF))s.add(n.id);
+    sel=s;updateSel();
+  }
+});
+let autoHintShown=false;
+function touchEnd(e){
+  if(e.pointerType!=='touch')return false;
+  touches.delete(e.pointerId);clearTimeout(lpT);
+  if(pinch){if(touches.size<2)pinch=null;if(!touches.size)drag=null;return true;}
+  return false;
+}
+svg.addEventListener('pointercancel',e=>{touchEnd(e);if(drag){$('#tmp').style.display='none';$('#boxsel').style.display='none';
+  if((drag.mode==='move'||drag.mode==='pmove')&&drag.moved){const b=ISSUES.length;render();afterChange(b);}drag=null;svg.classList.remove('panning');}});
+svg.addEventListener('pointerup',e=>{
+  if(touchEnd(e))return;
+  if(!drag)return;const d=drag;drag=null;svg.classList.remove('panning');
+  const {sx,sy}=local(e),w=toWorld(sx,sy);
+  if(d.mode==='pan'){if(d.replay&&Math.hypot(sx-d.sx,sy-d.sy)<12){d.replay.__replay=true;onDown(d.replay);return;}
+    if(d.tap&&!d.moved)clearSel();if(d.btn===2&&!d.moved)openCtx(d.cx,d.cy,d.nid);return;}
+  if(d.mode==='move'){
+    if(d.moved){afterChange(ISSUES.length);drawMinimap();
+      if(prof.auto&&!autoHintShown){autoHintShown=true;toast('「自動整隊」開著：之後新增或連線時會重新排版。想自己擺位置，可以把上方「自動整隊」關掉。');}}
+    else if(!d.add&&sel.size>1)selectOnly(d.clickId);
+    return;
+  }
+  if(d.mode==='link'){
+    $('#tmp').style.display='none';
+    if(d.hover&&nodeEl[d.hover])nodeEl[d.hover].classList.remove('tgt-ok','tgt-bad');
+    if(d.hover)tryLink(d.from,d.hover);
+    else if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)>20)openSpawn(e.clientX,e.clientY,{parents:[d.from],at:prof.auto?null:w});
+    else{const r=nodeEl[d.from].getBoundingClientRect();openSpawn(r.left,r.bottom+8,{parents:[d.from]});}
+    return;
+  }
+  if(d.mode==='pmove'){
+    if(d.moved){const before=ISSUES.length;render();afterChange(before);}
+    else if(!d.add&&sel.size>1)selectOnly(d.clickId);
+    return;
+  }
+  if(d.mode==='plink'){
+    $('#tmp').style.display='none';
+    if(d.hover&&pinEl[d.hover])pinEl[d.hover].classList.remove('tgt-ok','tgt-bad');
+    if(d.hover)tryLink(d.from,d.hover);
+    else if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)>20)openSpawn(e.clientX,e.clientY,{parents:[d.from],at:w});
+    return;
+  }
+  if(d.mode==='box'){$('#boxsel').style.display='none';updateInspector();}
+});
+function planDown(e,sx,sy,w,pe){
+  if(planTool==='cal'){calClick(w);return;}
+  if(placeNodeId){deployAt(w);return;}
+  if(placeType){
+    const k=placeType;
+    if(pe&&TY[k].up.some(s=>ACC(byId[pe.dataset.id])[s])){selectOnly(pe.dataset.id);setPlace(k);placeOnPlanNew(k,{x:w.x+34/view.k,y:w.y+34/view.k});}
+    else placeOnPlanNew(k,w);
+    return;
+  }
+  if(pe){
+    const id=pe.dataset.id,add=addKey(e);
+    if(e.altKey||touchTool==='link'){drag={mode:'plink',from:id,cx:e.clientX,cy:e.clientY,hover:null};svg.setPointerCapture(e.pointerId);return;}
+    if(add){if(sel.has(id))sel.delete(id);else sel.add(id);selLink=null;updateSel();updateInspector();}
+    else if(!sel.has(id)){selectOnly(id);showTab('prop');}
+    drag={mode:'pmove',sx,sy,start:new Map([...sel].filter(i=>byId[i]&&onPlan(byId[i])).map(i=>[i,{px:byId[i].px,py:byId[i].py}])),moved:false,clickId:id,add};
+    svg.setPointerCapture(e.pointerId);return;
+  }
+  if(e.pointerType==='touch'&&touchTool!=='multi'){drag={mode:'pan',sx,sy,vx:view.x,vy:view.y,btn:0,moved:false,tap:true};svg.setPointerCapture(e.pointerId);return;}
+  if(!addKey(e))clearSel();
+  drag={mode:'box',wx:w.x,wy:w.y,base:new Set(sel)};svg.setPointerCapture(e.pointerId);
+}
+svg.addEventListener('wheel',e=>{
+  e.preventDefault();const {sx,sy}=local(e);
+  const [lo,hi]=zoomLim(),k=clamp(view.k*Math.exp(-e.deltaY*0.0013),lo,hi);
+  view.x=sx-(sx-view.x)*k/view.k;view.y=sy-(sy-view.y)*k/view.k;view.k=k;applyView();
+},{passive:false});
+svg.addEventListener('dblclick',e=>{
+  const ne=e.target.closest(mode==='plan'?'.pin':'.node');
+  if(planTool||placeType||placeNodeId)return;
+  if(ne){selectOnly(ne.dataset.id);showTab('prop');const i=$('#in-name');if(i){i.focus();i.select();}return;}
+  const {sx,sy}=local(e);openSpawn(e.clientX,e.clientY,{at:toWorld(sx,sy)});
+});
+svg.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';});
+svg.addEventListener('drop',e=>{
+  e.preventDefault();
+  const {sx,sy}=local(e),w=toWorld(sx,sy);
+  const f=e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f){if(/^image\//.test(f.type)){if(mode!=='plan')setMode('plan');loadPlanImage(f);}else openJSONFile(f);return;}
+  const d=e.dataTransfer.getData('text/plain');
+  if(d.startsWith('node:')){if(mode==='plan')deployAt(w,d.slice(5));return;}
+  if(!d.startsWith('type:'))return;
+  const k=d.slice(5);
+  const el=document.elementFromPoint(e.clientX,e.clientY),ne=el&&el.closest&&el.closest(mode==='plan'?'.pin':'.node');
+  if(mode==='plan'){const p=ne&&byId[ne.dataset.id];placeOnPlanNew(k,ne?{x:w.x+34/view.k,y:w.y+34/view.k}:w,1,p&&TY[k].up.some(s=>ACC(p)[s])?p:null);return;}
+  if(ne)spawnChildren([ne.dataset.id],k,1);else placeAt(k,w);
+});
+
+/* ---------- 召喚選單 ---------- */
+function openSpawn(cx,cy,{parents=[],at=null}={}){
+  hideMenus();
+  const pop=$('#spawn');const ps=parents.map(id=>byId[id]).filter(Boolean);
+  const list=ps.length?compatTypes(ps):TYPES;
+  if(!list.length){sfx('error');return toast(`「${T(ps[0]).name}」下面不能再接設備`,'err');}
+  pop.innerHTML=`<div class="sp-head">${ps.length?`＋ 接到 ${esc(ps.length>1?ps.length+' 台設備':ps[0].name)} 下面`:'＋ 在這裡放置'}</div>
+    <input id="sp-q" placeholder="搜尋（名稱或代號），↑↓ Enter" spellcheck="false"><div class="sp-row">數量 <input id="sp-n" type="number" min="1" max="200" value="1"> <span>每台上層各加這麼多</span></div><div id="sp-list"></div>`;
+  pop.style.display='block';
+  const W=280,H=420;pop.style.left=clamp(cx,8,innerWidth-W-8)+'px';pop.style.top=clamp(cy,8,innerHeight-H-8)+'px';
+  let act=0,cur=list;
+  const draw=()=>{const q=$('#sp-q').value.trim().toLowerCase();cur=list.filter(t=>!q||t.name.toLowerCase().includes(q)||t.code.toLowerCase().includes(q)||t.kw.toLowerCase().includes(q));act=clamp(act,0,cur.length-1);
+    $('#sp-list').innerHTML=cur.map((t,i)=>`<div data-k="${t.k}" class="${i===act?'act':''}"><span>${t.icon}</span><span>${t.name}</span><span class="cd">${t.code}</span></div>`).join('')||'<small>找不到</small>';
+    $$('#sp-list div[data-k]').forEach(d=>d.onclick=()=>choose(d.dataset.k));
+    const a=$('#sp-list .act');if(a)a.scrollIntoView({block:'nearest'});};
+  const choose=k=>{const q=clamp(parseInt($('#sp-n').value)||1,1,200);hideMenus();
+    if(ps.length)spawnChildren(ps.map(p=>p.id),k,q,at);else placeAt(k,at||toWorld(svg.clientWidth/2,svg.clientHeight/2),q);};
+  const inp=$('#sp-q');inp.oninput=()=>{act=0;draw();};
+  pop.onkeydown=e=>{if(e.key==='ArrowDown'){act++;draw();e.preventDefault();}else if(e.key==='ArrowUp'){act--;draw();e.preventDefault();}
+    else if(e.key==='Enter'){if(cur[act])choose(cur[act].k);e.preventDefault();}else if(e.key==='Escape'){hideMenus();}e.stopPropagation();};
+  draw();if(!IS_TOUCH)setTimeout(()=>inp.focus(),0);
+  else{pop.style.left=(isPhone()?Math.max(8,(innerWidth-pop.offsetWidth)/2):clamp(cx-W/2,8,innerWidth-W-8))+'px';pop.style.top=clamp(cy-120,8,Math.max(8,innerHeight-H-70))+'px';}
+}
+function openCtx(cx,cy,nid){
+  hideMenus();const m=$('#ctx');
+  if(nid){if(!sel.has(nid))selectOnly(nid);
+    const n=byId[nid];const hasAcc=Object.keys(T(n).acc).length;
+    m.innerHTML=(hasAcc?`<button data-a="spawn">＋ 新增下層…</button>`:'')+`<button data-a="sub">🌳 選取子樹</button><button data-a="dup">📑 複製子樹（Ctrl+D）</button><button data-a="copy">📋 複製（Ctrl+C）</button>`+
+      ((inBy[nid]||[]).length?`<button data-a="unl">✂ 斷開上層</button>`:'')+
+      (mode==='plan'?`<hr><button data-a="arch">🧬 在架構圖看</button><button data-a="unp">📤 移出平面圖（Del）</button><button data-a="del">🗑 刪除（Shift+Del）</button>`
+        :`<hr>${placed(n)?'<button data-a="pv">🗺 在平面圖看</button>':''}<button data-a="lay">🧹 整隊</button><button data-a="del">🗑 刪除（Del）</button>`);
+  }else{
+    m.innerHTML=`<button data-a="place">＋ 在這裡放置…</button>`+(clip?`<button data-a="paste">📋 貼上（Ctrl+V）</button>`:'')+
+      (mode==='plan'?`<hr><button data-a="img">🖼 載入底圖</button><button data-a="cal">📏 比例尺</button><button data-a="fit">🎯 全部顯示（F）</button><button data-a="all">☑ 全選這層（Ctrl+A）</button>`
+        :`<hr><button data-a="lay">🧹 整隊全部（L）</button><button data-a="fit">🎯 全部顯示（F）</button><button data-a="all">☑ 全選（Ctrl+A）</button>`);
+  }
+  m.style.display='block';m.style.left=clamp(cx,4,innerWidth-200)+'px';m.style.top=clamp(cy,4,innerHeight-m.offsetHeight-8)+'px';
+  const w=lastWorld;
+  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideMenus();const a=b.dataset.a;
+    if(a==='spawn')openSpawn(cx,cy,{parents:[...sel],at:mode==='plan'?{x:w.x+34/view.k,y:w.y+34/view.k}:null});
+    else if(a==='arch'){setMode('arch');focusNode(nid);}
+    else if(a==='pv'){setMode('plan');focusNode(nid);}
+    else if(a==='unp')unplace([...sel]);
+    else if(a==='img')$('#imgfile').click();
+    else if(a==='cal')startCal();
+    else if(a==='sub'){sel=subtreeIds(nid);updateSel();updateInspector();}
+    else if(a==='dup'){sel=subtreeIds(nid);duplicateSel();}
+    else if(a==='copy')copySel();
+    else if(a==='unl')unlinkParents(nid);
+    else if(a==='lay')doLayout();
+    else if(a==='del')deleteSel();
+    else if(a==='place')openSpawn(cx,cy,{at:w});
+    else if(a==='paste'){lastWorld=w;pasteClip();}
+    else if(a==='fit')fitView();
+    else if(a==='all'){sel=new Set(P.nodes.filter(n=>mode!=='plan'||onPlan(n)).map(n=>n.id));updateSel();updateInspector();}
+  });
+}
+function hideMenus(){$('#spawn').style.display='none';$('#ctx').style.display='none';$$('.drop-menu').forEach(m=>m.classList.remove('open'));$('#findres').style.display='none';}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#spawn,#ctx,.drop'))hideMenus();},true);
+
+/* ---------- 小地圖 ---------- */
+let miniRaf=0,MM=null;
+function scheduleMini(){if(!miniRaf)miniRaf=requestAnimationFrame(()=>{miniRaf=0;drawMinimap();});}
+let miniImg={key:'',img:null};
+function drawMiniPlan(c,ctx,W,H){
+  const r=svg.getBoundingClientRect(),s0=planSize(),pl=planOf(planFloor);
+  const vx=-view.x/view.k,vy=-view.y/view.k,vw=r.width/view.k,vh=r.height/view.k;
+  const x0=Math.min(0,vx),y0=Math.min(0,vy),x1=Math.max(s0.w,vx+vw),y1=Math.max(s0.h,vy+vh);
+  const s=Math.min((W-16)/(x1-x0),(H-16)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
+  MM={s,ox,oy,x0,y0};
+  if(pl&&pl.img){
+    const key=planFloor+pl.img.length;
+    if(miniImg.key!==key){miniImg={key,img:new Image()};miniImg.img.onload=()=>drawMinimap();miniImg.img.src=pl.img;}
+    if(miniImg.img.complete&&miniImg.img.naturalWidth){ctx.save();if(prof.planInv)ctx.filter='invert(1) hue-rotate(180deg)';ctx.drawImage(miniImg.img,ox+(0-x0)*s,oy+(0-y0)*s,s0.w*s,s0.h*s);ctx.restore();}
+  }else{ctx.strokeStyle='#3a4a70';ctx.strokeRect(ox+(0-x0)*s,oy+(0-y0)*s,s0.w*s,s0.h*s);}
+  for(const n of P.nodes)if(onPlan(n)){const q=pinXY(n),st=STATUS[n.id];ctx.fillStyle=st&&st.over?'#ff4d4d':sel.has(n.id)?'#ffffff':SUBS[T(n).sub].color;
+    ctx.beginPath();ctx.arc(ox+(q.x-x0)*s,oy+(q.y-y0)*s,3,0,7);ctx.fill();}
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.strokeRect(ox+(vx-x0)*s,oy+(vy-y0)*s,vw*s,vh*s);
+}
+function drawMinimap(){
+  const c=$('#minimap'),ctx=c.getContext('2d'),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
+  if(mode==='plan')return drawMiniPlan(c,ctx,W,H);
+  if(!P.nodes.length){MM=null;return;}
+  const r=svg.getBoundingClientRect();
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const n of P.nodes){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+NW);y1=Math.max(y1,n.y+NH);}
+  const vx=-view.x/view.k,vy=-view.y/view.k,vw=r.width/view.k,vh=r.height/view.k;
+  x0=Math.min(x0,vx);y0=Math.min(y0,vy);x1=Math.max(x1,vx+vw);y1=Math.max(y1,vy+vh);
+  const s=Math.min((W-16)/(x1-x0),(H-16)/(y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2;
+  MM={s,ox,oy,x0,y0};
+  ctx.strokeStyle='#3a4a70';ctx.lineWidth=1;ctx.beginPath();
+  for(const l of P.links){const a=byId[l.a],b=byId[l.b];if(!a||!b)continue;ctx.moveTo(ox+(a.x+NW/2-x0)*s,oy+(a.y+NH-y0)*s);ctx.lineTo(ox+(b.x+NW/2-x0)*s,oy+(b.y-y0)*s);}
+  ctx.stroke();
+  for(const n of P.nodes){const st=STATUS[n.id];ctx.fillStyle=st&&st.over?'#ff4d4d':sel.has(n.id)?'#ffffff':SUBS[T(n).sub].color;
+    ctx.fillRect(ox+(n.x-x0)*s,oy+(n.y-y0)*s,Math.max(2,NW*s),Math.max(2,NH*s));}
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.strokeRect(ox+(vx-x0)*s,oy+(vy-y0)*s,vw*s,vh*s);
+}
+(function(){const c=$('#minimap');let down=false;
+  const go=e=>{if(!MM)return;const r=c.getBoundingClientRect();const mx=(e.clientX-r.left)*c.width/r.width,my=(e.clientY-r.top)*c.height/r.height;
+    const wx=(mx-MM.ox)/MM.s+MM.x0,wy=(my-MM.oy)/MM.s+MM.y0;const sr=svg.getBoundingClientRect();view.x=sr.width/2-wx*view.k;view.y=sr.height/2-wy*view.k;applyView();};
+  c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);go(e);};c.onpointermove=e=>{if(down)go(e);};c.onpointerup=()=>down=false;})();
+
+/* =====================================================================
+   鍵盤
+   ===================================================================== */
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(e.key==='Escape'){if($('#modal').classList.contains('open')){closeModal();return;}hideMenus();
+    if(cancelTools())return;clearSel();return;}
+  if(tag==='input'||tag==='textarea'||tag==='select'){if(e.key==='Enter'&&tag==='input')e.target.blur();return;}
+  if($('#modal').classList.contains('open'))return;
+  const ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(e.code==='Space'){spaceDown=true;e.preventDefault();return;}
+  if(e.key==='Tab'){e.preventDefault();setMode(mode==='plan'?'arch':'plan');return;}
+  if(ctrl&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
+  if(ctrl&&k==='y'){e.preventDefault();redo();return;}
+  if(ctrl&&k==='c'){e.preventDefault();copySel();return;}
+  if(ctrl&&k==='v'){if(mode==='plan')return;e.preventDefault();pasteClip();return;} // 平面圖：交給 paste 事件（可能是圖片）
+  if(ctrl&&k==='d'){e.preventDefault();duplicateSel();return;}
+  if(ctrl&&k==='a'){e.preventDefault();sel=new Set(P.nodes.filter(n=>mode==='plan'?onPlan(n):(!floorF||n.floor===floorF)).map(n=>n.id));updateSel();updateInspector();return;}
+  if(ctrl&&k==='s'){e.preventDefault();saveSlot(slotNo,true);return;}
+  if(ctrl&&k==='f'){e.preventDefault();$('#find').focus();return;}
+  if(ctrl)return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();if(mode==='plan'&&!e.shiftKey&&!selLink)unplace([...sel]);else deleteSel();return;}
+  const m=e.code.match(/^Digit(\d)$/);
+  if(m){const i=(+m[1]+9)%10,kk=prof.hotbar[i];if(kk)useType(kk,e.shiftKey?5:1);return;}
+  if(k==='l'){if(mode==='plan')return toast('平面圖照實際位置擺，不用整隊');doLayout();return;}
+  if(k==='f'){fitView();return;}
+  if(k==='h'||e.key==='?'){openHelp();return;}
+  if(k==='m'){toggleSound();return;}
+  if(e.key==='F2'){e.preventDefault();showTab('prop');const i=$('#in-name');if(i){i.focus();i.select();}return;}
+  if(k==='n'||(k==='a'&&e.shiftKey)){const r=svg.getBoundingClientRect();const cx=lastWorld.x*view.k+view.x+r.left,cy=lastWorld.y*view.k+view.y+r.top;
+    const ps=[...sel].filter(id=>byId[id]&&Object.keys(T(byId[id]).acc).length);openSpawn(cx,cy,ps.length?{parents:ps}:{at:lastWorld});e.preventDefault();return;}
+  if(e.key.startsWith('Arrow')&&sel.size){e.preventDefault();const st=e.shiftKey?GRID*5:GRID;const dx=e.key==='ArrowLeft'?-st:e.key==='ArrowRight'?st:0,dy=e.key==='ArrowUp'?-st:e.key==='ArrowDown'?st:0;
+    pushUndo();
+    if(mode==='plan'){const f=e.shiftKey?1:0.2;for(const id of sel){const n=byId[id];if(n&&onPlan(n)){n.px=+clamp(n.px+Math.sign(dx)*f,0,100).toFixed(2);n.py=+clamp(n.py+Math.sign(dy)*f,0,100).toFixed(2);}}}
+    else for(const id of sel){byId[id].x+=dx;byId[id].y+=dy;}
+    updateGeometry();saveSoon();}
+});
+document.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;});
+document.addEventListener('paste',e=>{
+  if(mode!=='plan')return;const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea')return;
+  const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(x=>/^image\//.test(x.type));
+  e.preventDefault();if(f)loadPlanImage(f);else pasteClip();
+});
+
+/* =====================================================================
+   存檔、讀檔、匯出
+   ===================================================================== */
+let saveT=0;
+function projJSON(){return JSON.stringify({format:FORMAT,name:P.name,floors:P.floors,nodes:P.nodes,links:P.links,plans:P.plans,meta:P.meta,savedAt:new Date().toISOString()});}
+function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{
+  IDB.set('autosave',projJSON()).then(()=>LS.setItem('aq-slotno',slotNo)).catch(()=>toast('自動存檔失敗：瀏覽器空間不足，請匯出 JSON 備份','err'));},500);}
+function cleanPlans(o){
+  const out={};if(!o||typeof o!=='object')return out;
+  for(const f in o){const p=o[f];if(!p||typeof p!=='object')continue;
+    const img=typeof p.img==='string'&&/^data:image\//.test(p.img)?p.img:null;
+    const w=+p.w>0?+p.w:3000,h=+p.h>0?+p.h:2000,mpp=+p.mpp>0?+p.mpp:null;
+    if(img||mpp)out[f]={img,w,h,mpp,name:String(p.name||'')};}
+  return out;
+}
+function loadProject(o,{keepUndo=true}={}){
+  if(!o||!Array.isArray(o.nodes)||!Array.isArray(o.links))throw new Error('不是架構圖工坊的檔案');
+  if(keepUndo)pushUndo();
+  P={format:FORMAT,name:o.name||'未命名架構',floors:Array.isArray(o.floors)?o.floors:[...DEF_FLOORS],
+    nodes:o.nodes.map(n=>{const r={id:String(n.id||uid()),t:TY[n.t]?n.t:'dev',name:String(n.name??''),floor:String(n.floor??''),x:+n.x||0,y:+n.y||0,note:String(n.note??'')};
+      if(n.px!=null&&isFinite(+n.px)&&isFinite(+n.py)){r.px=clamp(+n.px,0,100);r.py=clamp(+n.py,0,100);}
+      if(n.acc&&typeof n.acc==='object'){const a={},d=TY[r.t].acc;for(const k in n.acc)if(k in d&&isFinite(+n.acc[k])&&+n.acc[k]>=0)a[k]=Math.min(9999,Math.round(+n.acc[k]));if(Object.keys(a).length)r.acc=a;}return r;}),
+    links:o.links.map(l=>({id:String(l.id||uid()),a:String(l.a),b:String(l.b),s:SIG[l.s]?l.s:'N'})),
+    plans:cleanPlans(o.plans),
+    meta:Object.assign({layoutUsed:false,exported:false,qbase:[],maxLen:{...DEF_MAXLEN}},o.meta||{})};
+  sel.clear();selLink=null;floorF='';views={arch:null,plan:{}};planBgKey='';
+  planFloor=pickPlanFloor();
+  hudPrev.h=null;goalKey='';
+  renderFloorFilter();render();fitView(false);saveSoon();checkQuests(true);
+}
+async function slotInfo(i){try{const v=await IDB.get('slot-'+i);return v?JSON.parse(v):null;}catch(e){return null;}}
+async function saveSlot(i,quiet){
+  try{await IDB.set('slot-'+i,projJSON());slotNo=i;saveSoon();toast(`💾 已存到存檔槽 ${i}`,'good');sfx('click');if(!quiet)openSlots();}
+  catch(e){toast('存檔失敗：瀏覽器空間不足，請改用「匯出 JSON」','err');}
+}
+async function openSlots(){
+  const info=await Promise.all([1,2,3,4,5,6].map(slotInfo));
+  let h=`<h2>💾 存檔槽</h2><div style="color:var(--mute)">存在這台電腦的瀏覽器裡（含平面圖底圖）。要給別人或備份，請用「匯出 → 專案 JSON」。Ctrl+S 存到目前的槽（${slotNo}）。</div><div class="slots">`;
+  info.forEach((o,k)=>{const i=k+1;const np=o&&o.plans?Object.values(o.plans).filter(p=>p&&p.img).length:0;
+    h+=`<div class="sl"><div class="no">${i}</div><div>${o?`<b>${esc(o.name)}</b><br><small>${o.nodes.length} 節點 · ${o.links.length} 連線${np?` · ${np} 張平面圖`:''} · ${new Date(o.savedAt).toLocaleString('zh-TW')}</small>`:'<small>（空）</small>'}${i===slotNo?' <span class="chip" style="background:#ffd166">目前</span>':''}</div>
+    <div style="display:flex;gap:6px"><button data-s="${i}">存入</button>${o?`<button data-l="${i}" class="primary">讀取</button><button data-d="${i}" class="danger">清除</button>`:''}</div></div>`;});
+  h+=`</div>`;
+  const box=openModal(h);
+  box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s,o=info[i-1];if(o&&!confirm(`存檔槽 ${i} 已經有「${o.name}」，要覆蓋嗎？`))return;saveSlot(i);});
+  box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const i=+b.dataset.l;try{loadProject(info[i-1]);slotNo=i;closeModal();toast(`已讀取存檔槽 ${i}（Ctrl+Z 可回到讀取前）`,'good');}catch(e){toast('讀取失敗：'+e.message,'err');}});
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.d;if(confirm(`清除存檔槽 ${i}？這個動作不能復原。`)){await IDB.del('slot-'+i);openSlots();}});
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+const fname=ext=>(P.name||'架構圖').replace(/[\\/:*?"<>|]/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.'+ext;
+function exportSVG(light){
+  reindex();analyze();
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const n of P.nodes){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+NW);y1=Math.max(y1,n.y+NH);}
+  const pad=50,head=86,foot=56;x0-=20;
+  const W=Math.max(720,x1-x0+pad*2),H=y1-y0+pad*2+head+foot;
+  const ox=pad-x0+(W-(x1-x0+pad*2))/2,oy=pad+head-y0;
+  const used=Object.keys(SIG).filter(s=>P.links.some(l=>l.s===s));
+  let lx=pad;const lg=used.map(s=>{const g=`<rect x="${lx}" y="${H-pad+2}" width="22" height="4" rx="2" fill="${SIG[s].color}"/><text class="lg" x="${lx+28}" y="${H-pad+8}">${s} ${SIG[s].name}</text>`;lx+=96;return g;}).join('');
+  const s=gstats();
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><style>${DCSS}</style><g class="${light?'light':'dark'}"><rect class="bg" width="100%" height="100%"/>
+<text class="ttl" x="${pad}" y="${pad+8}">${esc(P.name)}</text><text class="sub" x="${pad}" y="${pad+32}">系統架構圖　${new Date().toLocaleDateString('zh-TW')}　設備 ${s.n} 台 · 連線 ${P.links.length} 條${s.floors?` · ${s.floors} 個樓層`:''}</text>
+<g transform="translate(${ox},${oy})">${P.links.map(l=>linkSVG(l,false)).join('')}${P.nodes.map(n=>nodeSVG(n,false)).join('')}</g>${lg}</g></svg>`;
+}
+function markExported(){if(!P.meta.exported){P.meta.exported=true;checkQuests();saveSoon();}}
+function svgToPNG(svgStr,maxSc,name,msg){
+  const img=new Image(),url=URL.createObjectURL(new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'}));
+  img.onload=()=>{const W=img.width,H=img.height;const sc=Math.min(maxSc,16000/W,16000/H,Math.sqrt(100e6/(W*H)));
+    const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);const g=c.getContext('2d');g.scale(sc,sc);g.drawImage(img,0,0);
+    URL.revokeObjectURL(url);c.toBlob(b=>{if(!b)return toast('PNG 太大轉不出來，請改匯出 SVG','err');download(b,name);toast(msg,'good');markExported();});};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('PNG 轉換失敗，請改匯出 SVG','err');};img.src=url;
+}
+function exportPNG(light){
+  if(!P.nodes.length)return toast('畫布是空的','err');
+  svgToPNG(exportSVG(light),2,fname('png'),'🖼 已匯出 PNG');
+}
+function exportCSV(){
+  const {cols,rows}=statTable();
+  const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  let out=[['設備','代號','子系統',...cols.map(f=>f||'無樓層'),'合計'].map(q).join(',')];
+  rows.forEach(r=>out.push([r.t.name,r.t.code,SUBS[r.t.sub].name,...r.c,r.tot].map(q).join(',')));
+  out.push('');out.push(['名稱','類型','樓層','上層','訊號','估算線長(m)','平面圖','備註'].map(q).join(','));
+  for(const n of P.nodes){const ins=inBy[n.id]||[];out.push([n.name,T(n).name,n.floor,ins.map(l=>byId[l.a].name).join('、'),ins.map(l=>SIG[l.s].name).join('、'),
+    ins.map(l=>LEN[l.id]!=null?LEN[l.id].toFixed(1):'').join('、'),placed(n)?'已放置':'未放置',n.note||''].map(q).join(','));}
+  download(new Blob(['﻿'+out.join('\r\n')],{type:'text/csv'}),fname('csv'));toast('📊 已匯出 CSV','good');
+}
+$('#m-exp').querySelectorAll('button').forEach(b=>b.onclick=()=>{hideMenus();const x=b.dataset.x;
+  if(x==='png-l')exportPNG(true);else if(x==='png-d')exportPNG(false);
+  else if(x==='svg-l'){if(!P.nodes.length)return toast('畫布是空的','err');download(new Blob([exportSVG(true)],{type:'image/svg+xml'}),fname('svg'));toast('📐 已匯出 SVG','good');markExported();}
+  else if(x==='json'){download(new Blob([projJSON()],{type:'application/json'}),fname('json'));toast('💾 已匯出 JSON','good');}
+  else if(x==='csv')exportCSV();
+  else if(x==='plan-png')exportPlan('png');else if(x==='plan-svg')exportPlan('svg');});
+$('#b-exp').onclick=e=>{e.stopPropagation();const m=$('#m-exp');const o=m.classList.contains('open');hideMenus();if(!o)m.classList.add('open');};
+$('#b-open').onclick=()=>$('#file').click();
+function openJSONFile(f){const r=new FileReader();r.onload=()=>{try{loadProject(JSON.parse(r.result));toast(`已開啟「${P.name}」`,'good');}catch(err){toast('開啟失敗：'+err.message,'err');}};r.readAsText(f);}
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)openJSONFile(f);e.target.value='';};
+$('#imgfile').onchange=e=>{const f=e.target.files[0];if(f)loadPlanImage(f);e.target.value='';};
+$('#ms-arch').onclick=()=>setMode('arch');$('#ms-plan').onclick=()=>setMode('plan');
+$('#pl-load').onclick=()=>$('#imgfile').click();
+$('#pl-cal').onclick=startCal;
+$('#pl-del').onclick=removePlanImage;
+$('#pl-inv').onclick=()=>{prof.planInv=!prof.planInv;saveProf();planBgKey='';renderPlan();drawMinimap();};
+$('#pl-lbl').onclick=()=>{prof.planLbl=!prof.planLbl;saveProf();renderPlan();};
+$('#pl-lines').onclick=()=>{prof.planLines=!prof.planLines;saveProf();renderPlan();};
+
+/* =====================================================================
+   關卡範本
+   ===================================================================== */
+function buildTemplate(key){
+  const keep=P;P=blankProject();
+  const add=(t,f,parent)=>{const n=makeNode(t,0,0,f);P.nodes.push(n);if(parent){const s=pickSignal(parent,n);if(s)P.links.push({id:uid(),a:parent.id,b:n.id,s});}return n;};
+  const many=(t,f,parent,k)=>{for(let i=0;i<k;i++)add(t,f,parent);};
+  if(key==='bas'){P.name='空調監控系統 BAS';const s=add('server','1F');add('ws','1F',s);const c=add('core','1F',s);
+    for(const f of ['1F','2F','3F']){const sw=add('fsw',f,c);for(let d=0;d<2;d++){const ddc=add('ddc',f,sw);const ahu=add('ahu',f,ddc);add('ts',f,ahu);add('ht',f,ahu);add('dmp',f,ahu);many('ts',f,ddc,2);many('fcu',f,ddc,2);}}}
+  else if(key==='cctv'){P.name='監視系統 CCTV';const s=add('server','1F');add('ws','1F',s);const c=add('core','1F',s);add('nvr','1F',c);
+    for(const f of ['B1','1F','2F','3F']){const p=add('poe',f,c);many('cam',f,p,f==='1F'?8:5);}}
+  else if(key==='acs'){P.name='門禁系統';const s=add('server','1F');const c=add('core','1F',s);
+    for(const f of ['1F','2F','3F']){const sw=add('fsw',f,c);const a=add('acc',f,sw);for(let d=0;d<3;d++){add('reader',f,a);add('lock',f,a);add('btn',f,a);}}}
+  else if(key==='all'){P.name='綜合大樓 弱電整合';const s=add('server','1F');add('ws','1F',s);add('ws','1F',s);const c=add('core','1F',s);add('nvr','1F',c);
+    const fap=add('fap','1F',c);many('mp','1F',fap,2);
+    for(const f of ['B1','1F','2F','3F']){const sw=add('fsw',f,c),poe=add('poe',f,c);many('cam',f,poe,4);many('sd',f,fap,3);
+      if(f==='B1'){const plc=add('plc',f,sw);many('pm',f,plc,6);many('cb',f,plc,3);add('ups',f,plc);const ddc=add('ddc',f,sw);many('pump',f,ddc,2);many('lvl',f,ddc,2);}
+      else{const ddc=add('ddc',f,sw);many('ts',f,ddc,2);add('co2',f,ddc);many('fcu',f,ddc,2);const a=add('acc',f,sw);for(let d=0;d<2;d++){add('reader',f,a);add('lock',f,a);}
+        if(f==='1F'){const l=add('lcp',f,sw);many('lamp',f,l,6);}}}}
+  else P.name='新的架構圖';
+  reindex();const pos=computeLayout(null);
+  for(const n of P.nodes){n.x=pos[n.id].x;n.y=pos[n.id].y;}
+  const out=P;P=keep;return out;
+}
+const LEVELS=[
+  {k:'blank',e:'📄',n:'自由模式',d:'空白畫布，從監控主機開始自己蓋。',s:'難度 ★☆☆'},
+  {k:'bas',e:'🌬️',n:'空調監控 BAS',d:'主機 → 交換器 → DDC → 空調箱、感測器，3 個樓層。',s:'範本 · 約 50 節點'},
+  {k:'cctv',e:'📷',n:'監視系統 CCTV',d:'NVR、各層 PoE 交換器與攝影機。',s:'範本 · 約 30 節點'},
+  {k:'acs',e:'🛂',n:'門禁系統',d:'各層門禁控制器，每扇門一組讀卡機、電磁鎖、開門按鈕。',s:'範本 · 約 35 節點'},
+  {k:'all',e:'🏢',n:'綜合大樓',d:'空調、電力、照明、監視、門禁、消防、給排水一起整合。',s:'範本 · 約 90 節點'},
+];
+function openLevels(){
+  const box=openModal(`<h2>🎮 選擇關卡</h2><div style="color:var(--mute)">選一個範本開始，或從空白畫布開始。目前的圖會被取代（Ctrl+Z 可以回來，也可以先存到存檔槽）。</div>
+    <div class="lvls">${LEVELS.map(l=>`<div class="lvl" data-k="${l.k}"><div class="e">${l.e}</div><div class="n">${l.n}</div><div class="d">${l.d}</div><div class="s">${l.s}</div></div>`).join('')}</div>`);
+  box.querySelectorAll('.lvl').forEach(c=>c.onclick=()=>{
+    const p=buildTemplate(c.dataset.k);closeModal();
+    loadProject(p,{keepUndo:P.nodes.length>0});
+    sfx('quest');banner(c.querySelector('.n').textContent,'關卡開始！');
+  });
+}
+
+/* =====================================================================
+   對話框、提示
+   ===================================================================== */
+function openModal(html){const m=$('#modal');m.querySelector('.box').innerHTML=html+`<div style="text-align:right;margin-top:14px"><button id="mclose">關閉（Esc）</button></div>`;m.classList.add('open');$('#mclose').onclick=closeModal;return m.querySelector('.box');}
+function closeModal(){$('#modal').classList.remove('open');}
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal();});
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),kind==='err'?4200:2800);}
+function openHelp(){
+  prof.seenHelp=true;saveProf();
+  openModal(`<h2>❓ 操作說明</h2><div style="color:var(--mute);margin-bottom:10px">把設備當成「角色卡」放到畫布上，從上層往下層接線，就是一張系統架構圖。</div>
+  <div class="cols"><div><h4>🧱 建造</h4><div class="keys">
+  <span>點左邊設備</span><span>沒選東西：進入放置模式，點畫布放下<br>有選設備：直接接在它下面（亮綠框＝可以接）</span>
+  <span><kbd>1</kbd>–<kbd>0</kbd></span><span>快捷列，同上；<kbd>Shift</kbd>+數字＝一次 5 台</span>
+  <span><kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>A</kbd></span><span>開啟新增選單（可搜尋、可填數量）</span>
+  <span>雙擊空白</span><span>在那裡新增設備</span>
+  <span>拖設備下方圓點</span><span>放到別台＝連線；放到空白＝選要加什麼</span>
+  <span><kbd>Ctrl</kbd>+<kbd>D</kbd></span><span>複製選取（含內部連線，並接回原本的上層）</span>
+  <span><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd></span><span>複製／貼到游標位置</span>
+  <span><kbd>Del</kbd></span><span>刪除選取的設備或連線</span>
+  <span><kbd>L</kbd></span><span>一鍵整隊（自動排版）</span>
+  <span><kbd>F2</kbd></span><span>改名稱</span>
+  </div>
+  <h4>📱 手機、平板</h4><div class="keys">
+  <span>雙指</span><span>縮放、移動畫面；單指拖空白處＝移動畫面</span>
+  <span>長按</span><span>設備＝功能選單；空白處＝在這裡放置、貼上…</span>
+  <span>右側按鈕</span><span>＋ 新增（有選取＝接到它下面）、🔗 連線、☑ 多選／框選、🗑 刪除、⤢ 全覽</span>
+  <span>放置中</span><span>點畫面放置；點上方黃色提示「✕ 結束」</span>
+  <span>手機下方</span><span>🧰 裝備、🗺／🧬 切換、📋 屬性、🗡 任務、👾 問題；☰ 有開檔、匯出、找設備</span>
+  </div>
+  <h4>🗺 平面圖（<kbd>Tab</kbd> 切換）</h4><div class="keys">
+  <span>底圖</span><span>「🖼 載入底圖」、拖入圖片或 <kbd>Ctrl</kbd>+<kbd>V</kbd> 貼上（PNG、JPG）</span>
+  <span>待部署</span><span>架構圖上還沒放的設備；拖到圖上，或點一下再連續點位置</span>
+  <span>選上層＋設備</span><span>先選 DDC 等，再點裝備庫或數字鍵，在圖上點＝放置並接到它下面</span>
+  <span><kbd>Alt</kbd>+拖曳</span><span>從一台拖到另一台＝連線</span>
+  <span><kbd>Del</kbd></span><span>移出平面圖（設備保留）；<kbd>Shift</kbd>+<kbd>Del</kbd> 刪除設備</span>
+  <span>📏 比例尺</span><span>點兩點輸入公尺 → 估算線長、抓出超過上限的線</span>
+  </div></div><div><h4>🎥 畫面</h4><div class="keys">
+  <span>滾輪</span><span>縮放</span>
+  <span>右鍵／中鍵拖曳、<kbd>Space</kbd>+拖曳</span><span>平移</span>
+  <span>左鍵拖曳空白</span><span>框選（<kbd>Shift</kbd> 加選）</span>
+  <span>右鍵點一下</span><span>選單</span>
+  <span><kbd>F</kbd></span><span>全部顯示</span>
+  <span><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd></span><span>復原／重做</span>
+  <span><kbd>Ctrl</kbd>+<kbd>S</kbd></span><span>存到存檔槽</span>
+  <span><kbd>Ctrl</kbd>+<kbd>F</kbd></span><span>找設備</span>
+  <span><kbd>M</kbd></span><span>音效開關</span>
+  </div>
+  <h4>🎮 遊戲規則</h4><div style="font-size:12px;line-height:1.7">
+  ・上方的<b>🎯 目標卡</b>永遠顯示下一步（問題怪優先），點一下就帶你過去。<br>
+  ・每張圖都能重新挑戰任務；清光問題怪、10 台以上健康度 100% ＝ <b style="color:var(--gold)">★★★ 三星</b>，每張圖一次 +100 XP。<br>
+  ・新增偶爾會「暴擊」雙倍經驗值；嫌熱鬧可以按 ✨ 切成 🧘 專注模式。<br>
+  ・每台設備有<b>通道能量</b>（例：DDC 類比 8、控制 16、通訊 32），接超過就是<b style="color:var(--bad)">超載</b>。數字可以在右側屬性面板逐台修改（多選可一次改）。<br>
+  ・連線依兩端自動選訊號：<span style="color:${SIG.P.color}">電源</span>、<span style="color:${SIG.C.color}">控制</span>、<span style="color:${SIG.S.color}">類比</span>、<span style="color:${SIG.N.color}">通訊</span>、<span style="color:${SIG.E.color}">網路</span>、<span style="color:${SIG.F.color}">光纖</span>、<span style="color:${SIG.H.color}">影音</span>，點連線可以改。<br>
+  ・👾 問題怪＝沒接上層、超載、迴圈、名稱重複。清掉會得經驗值。<br>
+  ・健康度 100% 且 10 台以上＝★★★。連續快速操作有 COMBO 加成。</div></div></div>`);
+}
+function applyFx(){document.documentElement.classList.toggle('nofx',!prof.fx);const b=$('#b-fx');b.classList.toggle('on',!!prof.fx);b.textContent=prof.fx?'✨':'🧘';}
+function toggleFx(){prof.fx=!prof.fx;saveProf();applyFx();toast(prof.fx?'✨ 遊戲特效開啟':'🧘 專注模式：關掉飄字、火花、橫幅（經驗值、任務照常）');}
+function toggleSound(){prof.sound=!prof.sound;saveProf();$('#b-sound').textContent=prof.sound?'🔊':'🔇';toast(prof.sound?'音效開啟':'音效關閉');}
+
+/* =====================================================================
+   頂列
+   ===================================================================== */
+function renderFloorFilter(){$('#floorf').innerHTML=`<option value="">🏢 全部樓層</option>`+P.floors.map(f=>`<option ${f===floorF?'selected':''}>${esc(f)}</option>`).join('');}
+$('#floorf').onchange=e=>{floorF=e.target.value;updateSel();if(placeType)setPlace(placeType);toast(floorF?`只亮出 ${floorF}；新放的設備會放在 ${floorF}`:'顯示全部樓層');};
+$('#pname').onchange=e=>mutate(()=>{P.name=e.target.value.trim()||'未命名架構';});
+$('#b-new').onclick=openLevels;
+$('#b-slots').onclick=openSlots;
+$('#b-undo').onclick=undo;$('#b-redo').onclick=redo;
+$('#b-layout').onclick=doLayout;
+function syncToggles(){$('#b-auto').classList.toggle('on',prof.auto);$('#b-auto').textContent=(prof.auto?'✅':'⬜')+' 自動整隊';
+  $('#b-curve').textContent=prof.curve?'〰 曲線':'⌐ 直角線';$('#b-flow').classList.toggle('on',prof.flow);$('#b-flow').textContent=(prof.flow?'✅':'⬜')+' 流動';$('#b-sound').textContent=prof.sound?'🔊':'🔇';}
+$('#b-auto').onclick=()=>{prof.auto=!prof.auto;saveProf();syncToggles();toast(prof.auto?'自動整隊：開（新增、連線後自動排版）':'自動整隊：關（位置由你決定，按 L 才排版）');};
+$('#b-curve').onclick=()=>{prof.curve=!prof.curve;saveProf();syncToggles();updateGeometry();};
+$('#b-flow').onclick=()=>{prof.flow=!prof.flow;saveProf();syncToggles();render();};
+$('#b-sound').onclick=toggleSound;$('#b-fx').onclick=toggleFx;applyFx();$('#b-help').onclick=openHelp;
+$('#player').onclick=()=>isPhone()?openSheet('quest'):showTab('quest');
+/* ---------- 手機：底部導覽、抽屜、選單、浮動工具 ---------- */
+let sheet=null;
+function openSheet(n){
+  if(sheet===n)n=null;sheet=n;
+  $('#left').classList.toggle('sheet',n==='pal');$('#right').classList.toggle('sheet',!!n&&n!=='pal');
+  if(n&&n!=='pal')showTab(n);
+  $$('#mnav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n));
+}
+$$('#mnav button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;
+  if(n==='mode'){openSheet(null);setMode(mode==='plan'?'arch':'plan');return;}
+  openSheet(n);});
+['#left','#right'].forEach(q=>{const el=$(q);let y0=null;
+  el.addEventListener('pointerdown',e=>{if(!isPhone())return;const r=el.getBoundingClientRect();y0=e.clientY-r.top<26?e.clientY:null;});
+  el.addEventListener('pointerup',e=>{if(y0!=null&&(e.clientY-y0>40||Math.abs(e.clientY-y0)<6))openSheet(null);y0=null;});});
+addEventListener('resize',()=>{if(!isPhone()&&sheet)openSheet(null);});
+function syncMact(){
+  $('#ma-link').classList.toggle('on',touchTool==='link');$('#ma-multi').classList.toggle('on',touchTool==='multi');
+  const d=$('#ma-del');d.hidden=!sel.size&&!selLink;d.innerHTML=mode==='plan'&&!selLink?'📤<small>移出</small>':'🗑<small>刪除</small>';
+  const ms=$('#mn-sel');ms.style.display=sel.size?'':'none';ms.textContent=sel.size;
+}
+function screenCenter(){const r=svg.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height/2,w:toWorld(r.width/2,r.height/2)};}
+$('#ma-add').onclick=()=>{const c=screenCenter();
+  if(sel.size)openSpawn(c.cx,c.cy,{parents:[...sel],at:mode==='plan'?c.w:null});else openSpawn(c.cx,c.cy,{at:c.w});};
+$('#ma-link').onclick=()=>setTouchTool('link');
+$('#ma-multi').onclick=()=>setTouchTool('multi');
+$('#ma-del').onclick=()=>{if(mode==='plan'&&!selLink)unplace([...sel]);else deleteSel();};
+$('#ma-fit').onclick=()=>fitView();
+$('#modehint').onclick=e=>{if(IS_TOUCH||e.target.closest('.hx'))cancelTools();};
+$('#b-menu').onclick=openMenu;
+function openMenu(){
+  const ex=[...$$('#m-exp button')].map(b=>`<button data-c="exp:${b.dataset.x}">${b.textContent}</button>`).join('');
+  const box=openModal(`<h2>☰ 選單</h2>
+    <input id="mm-q" placeholder="🔍 找設備（名稱、類型、備註）" spellcheck="false"><div id="mm-res"></div>
+    <div class="mmenu">
+      <h4>檔案</h4><button data-c="#b-new">🎮 新關卡</button><button data-c="#b-slots">💾 存檔槽</button><button data-c="#b-open">📂 開啟 JSON</button><button data-c="#pl-load">🖼 載入平面圖底圖</button>
+      <h4>匯出</h4>${ex}
+      <h4>架構圖</h4><button data-c="#b-layout">🧹 整隊</button><button data-c="#b-auto">${prof.auto?'✅':'⬜'} 自動整隊</button>
+      <button data-c="#b-curve">${prof.curve?'〰 曲線':'⌐ 直角線'}</button><button data-c="#b-flow">${prof.flow?'✅':'⬜'} 流動動畫</button>
+      <div style="grid-column:1/3"><label>樓層篩選</label><select id="mm-fl">${$('#floorf').innerHTML}</select></div>
+      <h4>其他</h4><button data-c="#b-sound">${$('#b-sound').textContent} 音效</button><button data-c="#b-fx">${prof.fx?'✨ 特效：開':'🧘 專注模式'}</button><button data-c="#b-help">❓ 操作說明</button>
+    </div>`);
+  const fl=box.querySelector('#mm-fl');fl.value=$('#floorf').value;
+  fl.onchange=()=>{const f=$('#floorf');f.value=fl.value;f.dispatchEvent(new Event('change'));closeModal();};
+  box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;closeModal();
+    if(c.startsWith('exp:'))$(`#m-exp [data-x="${c.slice(4)}"]`).click();
+    else{if(c==='#b-layout'&&mode==='plan')setMode('arch');$(c).click();}});
+  const q=box.querySelector('#mm-q'),res=box.querySelector('#mm-res');
+  q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){res.innerHTML='';return;}
+    const hits=P.nodes.filter(n=>n.name.toLowerCase().includes(v)||T(n).name.toLowerCase().includes(v)||(n.note||'').toLowerCase().includes(v)).slice(0,30);
+    res.innerHTML=hits.map(n=>`<div data-id="${n.id}">${T(n).icon} ${esc(n.name)} <small>${esc(T(n).name)} ${esc(n.floor)}</small></div>`).join('')||'<div><small>找不到</small></div>';
+    res.querySelectorAll('[data-id]').forEach(d=>d.onclick=()=>{closeModal();
+      const n=byId[d.dataset.id];if(mode==='plan'&&!placed(n))setMode('arch');focusNode(d.dataset.id,true);});};
+}
+$('#mon').onclick=()=>showTab('iss');
+$('#palq').oninput=renderPalette;
+(function(){const inp=$('#find'),res=$('#findres');let act=0,hits=[];
+  const draw=()=>{const q=inp.value.trim().toLowerCase();if(!q){res.style.display='none';return;}
+    hits=P.nodes.filter(n=>n.name.toLowerCase().includes(q)||T(n).name.toLowerCase().includes(q)||(n.note||'').toLowerCase().includes(q)).slice(0,60);act=clamp(act,0,hits.length-1);
+    res.innerHTML=hits.map((n,i)=>`<div data-i="${i}" class="${i===act?'act':''}">${T(n).icon} ${esc(n.name)} <small>${esc(T(n).name)} ${esc(n.floor)}</small></div>`).join('')||'<div><small>找不到</small></div>';
+    res.style.display='block';res.querySelectorAll('[data-i]').forEach(d=>d.onpointerdown=e=>{e.preventDefault();focusNode(hits[+d.dataset.i].id,true);res.style.display='none';});};
+  inp.oninput=()=>{act=0;draw();};inp.onfocus=draw;inp.onblur=()=>setTimeout(()=>res.style.display='none',150);
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'){act++;draw();e.preventDefault();}else if(e.key==='ArrowUp'){act--;draw();e.preventDefault();}
+    else if(e.key==='Enter'&&hits[act]){focusNode(hits[act].id,true);res.style.display='none';inp.blur();}e.stopPropagation();};})();
+$('#legend').innerHTML=Object.keys(SIG).map(s=>`<div><i style="background:${SIG[s].color}"></i>${s} ${SIG[s].name}</div>`).join('');
+addEventListener('resize',()=>drawMinimap());
+// 左右面板拖曳調寬（記在 profile）
+const PANEL={left:{v:'--lw',k:'lw',def:236,min:170,max:520},right:{v:'--rw',k:'rw',def:312,min:250,max:620}};
+function applyPanelW(){
+  for(const id in PANEL){const c=PANEL[id];const w=prof[c.k];
+    if(w)document.documentElement.style.setProperty(c.v,Math.round(w)+'px');else document.documentElement.style.removeProperty(c.v);}
+}
+function clampPanelW(id,w){
+  const c=PANEL[id],o=PANEL[id==='left'?'right':'left'];
+  const other=prof[o.k]||o.def;
+  return Math.max(c.min,Math.min(c.max,w,innerWidth-other-360));
+}
+for(const id in PANEL){
+  const el=document.getElementById(id),h=document.createElement('div');
+  h.className='rsz';h.title='拖曳調整寬度（雙擊恢復預設）';el.appendChild(h);
+  h.addEventListener('pointerdown',e=>{
+    if(e.button)return;e.preventDefault();e.stopPropagation();
+    try{h.setPointerCapture(e.pointerId);}catch(_){}
+    const x0=e.clientX,w0=el.getBoundingClientRect().width,c=PANEL[id];
+    h.classList.add('on');document.documentElement.classList.add('resizing');
+    const mv=ev=>{const d=ev.clientX-x0;prof[c.k]=clampPanelW(id,id==='left'?w0+d:w0-d);applyPanelW();drawMinimap();};
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+      h.classList.remove('on');document.documentElement.classList.remove('resizing');saveProf();};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+  });
+  h.addEventListener('dblclick',()=>{delete prof[PANEL[id].k];applyPanelW();drawMinimap();saveProf();});
+}
+applyPanelW();
+
+/* =====================================================================
+   啟動
+   ===================================================================== */
+$('#hud-slot').replaceWith($('#hud'));
+(async function boot(){
+  syncToggles();renderPalette();renderHotbar();updatePlayer();applyView();
+  slotNo=+(LS.getItem('aq-slotno')||1)||1;
+  let o=null;
+  try{const v=await IDB.get('autosave');if(v)o=JSON.parse(v);}catch(e){}
+  if(!o){ // 舊版存在 localStorage 的資料搬到 IndexedDB
+    try{o=JSON.parse(LS.getItem('aq-autosave')||'null');}catch(e){}
+    for(let i=1;i<=6;i++){const v=LS.getItem('aq-slot-'+i);if(v&&!(await IDB.get('slot-'+i)))await IDB.set('slot-'+i,v).catch(()=>{});}
+  }
+  if(o&&o.nodes){try{loadProject(o,{keepUndo:false});}catch(e){o=null;}}
+  if(!o){planFloor=pickPlanFloor();renderFloorFilter();render();applyView();}
+  if(LS_OFF||IDB.off)setTimeout(()=>toast('這個瀏覽器不允許存資料：關閉後不會保留，請記得「匯出 → 專案 JSON」','err'),600);
+  if(!o||!o.nodes.length){setTimeout(openLevels,200);}
+  else if(!prof.seenHelp)setTimeout(openHelp,300);
+})();
+</script>
+<script>
+/* 網頁版專用：離線、更新提示、加到主畫面（由 pwa/build.py 加入） */
+(function(){
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let prompt=null,reloading=false;
+
+  // 切到別的 App 或關掉時，把還沒寫入的修改馬上存起來
+  const flush=()=>{try{if(saveT){clearTimeout(saveT);saveT=null;return IDB.set('autosave',projJSON()).catch(()=>{});}}catch(e){}return Promise.resolve();};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
+  addEventListener('pagehide',flush);
+
+  if('serviceWorker'in navigator&&isSecureContext){
+    const sw=navigator.serviceWorker;
+    const offer=w=>{
+      if(document.getElementById('pwa-upd'))return;
+      const d=document.createElement('div');d.id='pwa-upd';d.className='pwabar';
+      d.innerHTML='<span>🆕 有新版本</span><button data-u>立即更新</button><button data-x>稍後</button>';
+      d.querySelector('[data-u]').onclick=async()=>{reloading=true;await flush();w.postMessage('update');};
+      d.querySelector('[data-x]').onclick=()=>d.remove();
+      document.body.appendChild(d);
+    };
+    sw.addEventListener('controllerchange',()=>{if(reloading)location.reload();});
+    sw.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      if(reg.waiting&&sw.controller)offer(reg.waiting);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;const first=!sw.controller;
+        w.addEventListener('statechange',()=>{
+          if(w.state==='installed'&&!first)offer(w);
+          if(w.state==='activated'&&first)toast('📴 已可離線使用：沒有網路也能開','good');});});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+    }).catch(()=>{});
+  }
+
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;});
+  addEventListener('appinstalled',()=>{prompt=null;});
+  async function install(){
+    if(prompt){const p=prompt;prompt=null;p.prompt();return;}
+    openModal('<h2>📲 加到主畫面</h2><p style="line-height:1.9">'+(iOS
+      ?'用 <b>Safari</b> 開啟這個網頁，點「分享」→「加入主畫面」。<br><b>請先加到主畫面，再從主畫面打開來畫圖</b>：iPhone 的主畫面版和 Safari 是分開存檔的，之前在 Safari 畫的圖不會自動帶過去，要先匯出專案 JSON，再到主畫面版開啟。'
+      :'點瀏覽器右上角的選單 ⋮ →「加到主畫面」或「安裝應用程式」。')+'</p>');
+  }
+  document.getElementById('b-menu').addEventListener('click',()=>{
+    if(standalone())return;
+    const m=document.querySelector('#modal .mmenu');if(!m)return;
+    const b=document.createElement('button');b.id='mm-install';b.textContent='📲 加到主畫面';b.onclick=()=>{closeModal();install();};m.appendChild(b);
+  });
+  // 請瀏覽器盡量不要自動清掉圖檔
+  if(standalone()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+})();
+</script>
+</body>
+</html>
