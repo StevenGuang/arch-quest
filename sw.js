@@ -1,6 +1,6 @@
 // 電氣架構圖工坊：離線快取（由 pwa/build.py 產生版本號，請不要直接改 site/ 裡的檔案）
 const PREFIX='elec-arch-quest-';
-const CACHE=PREFIX+'5b5473b0a3e5';
+const CACHE=PREFIX+'5fb83af4f738';
 const FILES=['./','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-180.png'];
 
 self.addEventListener('install',e=>{

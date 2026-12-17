@@ -92,7 +92,7 @@ html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!impor
 #minimap{position:absolute;right:10px;bottom:12px;width:170px;height:110px;background:#0f1730e6;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 #legend{position:absolute;left:10px;bottom:12px;background:#0f1730e6;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px}
 #legend{max-height:calc(100% - 130px);overflow:auto;scrollbar-width:thin}#legend div{display:flex;align-items:center;gap:6px;white-space:nowrap}#legend b{display:block;color:var(--mute);font-weight:400;margin-top:4px}#legend .lgh{cursor:pointer;color:var(--mute)}
-#legend i{display:inline-block;width:18px;height:3px;border-radius:2px}#legend i.fr{height:11px;border:2px solid;border-radius:4px;box-sizing:border-box}#legend i.ds{border-style:dashed;border-color:var(--mute)}#legend i.ov{border-color:#ff4d4d}
+#legend i{display:inline-block;width:18px;height:3px;border-radius:2px}#legend i.fr{height:11px;border:2px solid;border-radius:4px;box-sizing:border-box}#legend i.ds{border-style:dashed;border-color:var(--mute)}#legend i.ov{border-color:#ff4d4d}#legend i.dl{background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 8px)}#legend i.jt{width:8px;height:8px;margin:0 5px;border-radius:50%;background:var(--mute)}#legend i.gp{background:linear-gradient(90deg,var(--mute) 0 6px,transparent 6px 12px,var(--mute) 12px)}
 #zoomlbl{position:absolute;right:10px;top:10px;background:#0f1730e6;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--mute)}
 #modehint{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:#3b2b05;border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:4px 12px;display:none}
 #combo{position:absolute;right:30px;top:60px;font:900 30px var(--font);color:var(--gold);text-shadow:0 0 12px #ff9f1c,0 2px 0 #7a4a00;opacity:0;pointer-events:none}
@@ -231,7 +231,7 @@ table.st tr.tot td{font-weight:800;color:var(--gold)}
 .node.over .nd-bg{stroke:#ff4d4d!important;animation:overP 1s infinite}
 @keyframes overP{50%{filter:drop-shadow(0 0 10px #ff2d2d)}}
 .node.orphan .nd-bg{stroke-dasharray:6 4}
-.node.dim,.lk.dim{opacity:.14}
+.node.dim,.lk.dim,.lk-dot.dim{opacity:.14}
 .node.flash .nd-bg{animation:flash .9s 2}
 @keyframes flash{50%{stroke:#ffd166;stroke-width:5;filter:drop-shadow(0 0 14px #ffd166)}}
 .node.tgt-ok .nd-bg{stroke:#4cd964!important;stroke-width:4}
@@ -243,8 +243,11 @@ table.st tr.tot td{font-weight:800;color:var(--gold)}
 .updn{display:inline-block;min-width:34px;text-align:center;font-size:11px;border-radius:5px;padding:1px 5px;margin-right:4px;background:rgba(159,179,217,.16);color:var(--mute)}
 .updn.up{background:var(--gold);color:#3b2b05}
 .lk-hit{fill:none;stroke:transparent;stroke-width:12;cursor:pointer}
-.lk.flow .lk-line{stroke-dasharray:8 6;animation:flow 1s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-14}}
+.lk-fl{display:none;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 27;opacity:.6;pointer-events:none}
+.lk.flow .lk-fl{display:block;animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.lk-cas,.lk-dot,.lk-ar,.lk-from{pointer-events:none}
+.lk.fade{opacity:.22}.lk.fade .lk-fl{display:none}
 .lk.hl .lk-line{stroke-width:3.4;filter:drop-shadow(0 0 4px currentColor)}
 .lk.sel .lk-line{stroke-width:5;filter:drop-shadow(0 0 6px #fff)}
 .hx{white-space:nowrap}
@@ -763,7 +766,7 @@ let STATUS={},ISSUES=[],HEALTH=100;
 let COM={n:0,health:100,iss:[],st:{}},POW={n:0,health:100,iss:[],st:{},need:0,lit:0},LIT={};
 const cur=()=>net()==='pwr'?POW:COM;
 var NETO=null; // 暫時指定架構（建立範本時用）
-let nodeEl={},linkEl={};
+let nodeEl={},linkEl={},lkgEl=[];
 let placeType=null,clip=null,lastWorld={x:0,y:0};
 let undoS=[],redoS=[];
 let DOC={slot:0}; // 目前這張圖；slot＝對應的存檔槽（0＝還沒指定）。換專案會換一個，復原時跟著回來
@@ -1032,13 +1035,14 @@ function computeLayout(anchorId){
     let cx=x0;const xs=[];
     for(const c of rest){if(vis.has(c.id))continue;const w=place(c,cx,y+NH+GAPY);xs.push(pos[c.id].x);cx+=w+GAPX;}
     if(bus){
-      const cnt=leaves.length,rows=cnt<=6?cnt:Math.max(6,Math.ceil(Math.sqrt(cnt*2.2))),cols=Math.ceil(cnt/rows),colW=NW+46,bx=cx+24;
-      leaves.forEach((c,i)=>{vis.add(c.id);pos[c.id]={x:bx+Math.floor(i/rows)*colW,y:y+NH+50+(i%rows)*(NH+14)};});
+      const cnt=leaves.length,rows=cnt<=6?cnt:Math.max(6,Math.ceil(Math.sqrt(cnt*2.2))),cols=Math.ceil(cnt/rows),colW=NW+48,bx=cx+24;
+      leaves.forEach((c,i)=>{vis.add(c.id);pos[c.id]={x:bx+Math.floor(i/rows)*colW,y:y+NH+50+(i%rows)*(NH+16)};});
       for(let k=0;k<cols;k++)xs.push(bx+k*colW);
-      cx=bx+cols*colW-46+GAPX;
+      cx=bx+cols*colW-48+GAPX;
     }
     if(!xs.length){pos[n.id]={x:x0,y};return NW;}
-    pos[n.id]={x:(Math.min(...xs)+Math.max(...xs))/2,y};
+    const mid=(Math.min(...xs)+Math.max(...xs))/2,nr=rest.map(c=>pos[c.id]&&pos[c.id].x).find(v=>Math.abs(v-mid)<=40); // 幾乎對齊就對齊，線才會是直的
+    pos[n.id]={x:nr??mid,y};
     return Math.max(cx-GAPX-x0,NW);
   }
   const roots=N.filter(n=>!prim[n.id]).sort((a,b)=>tierT(T(a))-tierT(T(b))||ord(a,b));
@@ -1110,7 +1114,13 @@ const DCSS=`
 .nd-ic{font-size:20px;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 .nd-fl{fill:#fff;font:700 10px "Microsoft JhengHei",sans-serif}
 .cap-over{fill:#ff5d5d;font-weight:700}
-.lk-line{fill:none;stroke-width:2}
+.lk-line{fill:none;stroke-width:1.8;stroke-linejoin:round}
+.lk-line.bb{stroke-width:2.8}
+.lk-line.alt{stroke-dasharray:7 5;stroke-width:1.8}
+.lk-cas{fill:none;stroke:#0d1324;stroke-width:9}
+.light .lk-cas{stroke:#fff}
+.lk-from{fill:#8b9bbd;font:10px "Microsoft JhengHei","Noto Sans TC",sans-serif;stroke:#0d1324;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.light .lk-from{fill:#56627c;stroke:#fff}
 .port-in{fill:#0d1426;stroke:#56658a;stroke-width:1.5}
 .light .port-in{fill:#fff;stroke:#9aa6bf}
 .port-in.arr{fill:#cfe0ff;stroke:#0d1426;stroke-width:1}
@@ -1153,58 +1163,142 @@ function nodeSVG(n,live){
   const ports=(!upOf(n).length?'':!(inBy[n.id]||[]).length?`<circle class="port-in" cx="${NW/2}" cy="0" r="4"/>`:`<path class="port-in arr" d="${BUSC.has(n.id)?`M-9,${NH/2-5}L0,${NH/2}L-9,${NH/2+5}Z`:`M${NW/2-6},-10L${NW/2},0L${NW/2+6},-10Z`}"/>`)+(Object.keys(ACC(n)).length&&live?`<circle class="port-out" cx="${NW/2}" cy="${NH}" r="6"/>`:'');
   return `<g class="${cls.join(' ')}" data-id="${n.id}" transform="translate(${nx(n)},${ny(n)})"><rect class="nd-bg" width="${NW}" height="${NH}" rx="10" style="stroke:${sub.color}"/><rect x="0" y="8" width="5" height="${NH-16}" rx="2" fill="${sub.color}"/><text class="nd-ic" x="24" y="${NH/2+7}" text-anchor="middle">${t.icon}</text><text class="nd-name" x="44" y="22">${esc(trunc(n.name,nameMax,13))}</text><text class="nd-type" x="44" y="38">${esc(pw&&t.k==='ckt'&&n.note?trunc(n.note,NW-70,11):t.name)}</text>${live&&pw?(LIT[n.id]&&!t.src?`<text x="${NW-8}" y="40" text-anchor="end" class="nd-ic" style="font-size:10px">💡</text>`:''):live&&placed(n)?`<text x="${NW-8}" y="40" text-anchor="end" class="nd-ic" style="font-size:10px">📍</text>`:''}${fl}${bottom}${ports}</g>`;
 }
-// 垂直線 x 在 ya～yb 之間有沒有被設備擋住
-function laneFree(x,ya,yb){
-  const t=Math.min(ya,yb),b=Math.max(ya,yb);
-  for(const n of OBS){const X=nx(n),Y=ny(n);if(x>X-5&&x<X+NW+5&&Y<b&&Y+NH>t)return false;}
-  return true;
-}
-// 找一條沒被擋住、繞最少的垂直走道
-function laneX(x1,x2,ya,yb){
-  const t=Math.min(ya,yb),b=Math.max(ya,yb),c=[x1,x2];
-  for(const n of OBS){const Y=ny(n);if(Y<b&&Y+NH>t)c.push(nx(n)-13,nx(n)+NW+13);}
-  const cost=x=>Math.abs(x-x1)+Math.abs(x-x2);
-  c.sort((p,q)=>cost(p)-cost(q));
-  for(const x of c)if(laneFree(x,ya,yb))return x;
-  return c[0];
-}
-// 水平線：從幾個高度裡挑第一個不會穿過設備的
-function rowY(ys,xa,xb){
-  const l=Math.min(xa,xb),r=Math.max(xa,xb);
-  return ys.find(y=>!OBS.some(n=>{const X=nx(n),Y=ny(n);return X<r&&X+NW>l&&y>Y-4&&y<Y+NH+4;}))??ys[0];
-}
-function linkPath(a,b){
-  const x1=nx(a)+NW/2,y1=ny(a)+NH,bx=nx(b),by=ny(b);
-  if(BUSC.has(b.id)){
-    const tx=bx-16,ym=y1+24,yb=by+NH/2;
-    if(yb>ym&&laneFree(tx,ym,yb))return `M${x1},${y1}V${ym}H${tx}V${yb}H${bx}`;
-    const yt=by-7,x=laneX(x1,tx,y1+20,yt),ya=rowY([y1+20,y1+12,y1+36],x1,x);
-    return `M${x1},${y1}V${ya}H${x}V${yt}H${tx}V${yb}H${bx}`;
+// 走線：整張圖一起算，讓「誰接在誰下面」一眼看得出來
+//  ・同一個上層、同一種訊號是一組，共用一條橫線；分支的地方有圓點
+//  ・不同組的線不共用高度或走道；真的要交叉時，下面那條會斷開
+//  ・第一個（最深的）上層走實線、從上方中間進入；另外的上層走虛線、入口錯開，並標出來自哪一台
+let RT={},RG=[];
+const LANE=9;
+const steps=(p,lo,hi)=>{const r=[];for(let k=0;k<9;k++)for(const y of k?[p-k*10,p+k*10]:[p])if(y>=lo&&y<=hi)r.push(y);return r.length?r:[(lo+hi)/2];};
+function planRoutes(){
+  RT={};RG=[];
+  const HS=[],VS=[],G=new Map(),byA={},first={},B=OBS.map(n=>[nx(n),ny(n)]);
+  // 垂直線、水平線會不會碰到設備
+  const laneFree=(x,ya,yb)=>{const t=Math.min(ya,yb),b=Math.max(ya,yb);for(const q of B)if(q[1]<b&&q[1]+NH>t&&x>q[0]-5&&x<q[0]+NW+5)return false;return true;};
+  const busy=(arr,p,a,b,key)=>{const t=Math.min(a,b)-3,u=Math.max(a,b)+3;for(const q of arr){const d=q.p-p;if(d<LANE&&d>-LANE&&q.a<u&&q.b>t&&q.k!==key)return true;}return false;};
+  const rowOK=(y,xa,xb)=>{const l=Math.min(xa,xb),r=Math.max(xa,xb);for(const q of B)if(y>q[1]-4&&y<q[1]+NH+4&&q[0]<r&&q[0]+NW>l)return false;return true;};
+  const pickY=(ys,xa,xb,key)=>ys.find(y=>rowOK(y,xa,xb)&&!busy(HS,y,xa,xb,key))??ys.find(y=>rowOK(y,xa,xb))??ys[0];
+  const pickX=(x1,x2,ya,yb,key)=>{
+    const t=Math.min(ya,yb),b=Math.max(ya,yb),u=new Set([x1,x2]),cost=x=>Math.abs(x-x1)+Math.abs(x-x2);
+    for(const [X,Y] of B)if(Y<b&&Y+NH>t)u.add(X-13).add(X+NW+13).add(X-23).add(X+NW+23);
+    const c=[...u].sort((p,q)=>cost(p)-cost(q));let alt=null;
+    for(const x of c)if(laneFree(x,ya,yb)){if(!busy(VS,x,ya,yb,key))return x;alt??=x;}
+    return alt??c[0];};
+  const put=(l,g,raw,o)=>{
+    const pts=[];for(const p of raw){const a=pts[pts.length-1],z=pts[pts.length-2];
+      if(a&&Math.abs(a[0]-p[0])<.6&&Math.abs(a[1]-p[1])<.6)continue;
+      if(z&&((Math.abs(z[0]-a[0])<.6&&Math.abs(a[0]-p[0])<.6)||(Math.abs(z[1]-a[1])<.6&&Math.abs(a[1]-p[1])<.6)))pts.pop();
+      pts.push(p);}
+    for(let i=1;i<pts.length;i++){const [a,b]=[pts[i-1],pts[i]];
+      if(Math.abs(a[0]-b[0])<.6)VS.push({p:a[0],a:Math.min(a[1],b[1]),b:Math.max(a[1],b[1]),k:g.k});
+      else HS.push({p:a[1],a:Math.min(a[0],b[0]),b:Math.max(a[0],b[0]),k:g.k});}
+    RT[l.id]={pts,g,...o};};
+  // 上層在旁邊、下面，或中間隔了別的設備：走旁邊的走道繞過去，不從設備後面穿過
+  const around=(g,x2,y2)=>{
+    const y1=g.y1,x=pickX(g.x,x2,y1+20,y2-18,g.k),ya=pickY(steps(y1+20,y1+10,y1+44),g.x,x,g.k),yt=pickY(steps(y2-18,y2-50,y2-12),x,x2,g.k);
+    return [[g.x,y1],[g.x,ya],[x,ya],[x,yt],[x2,yt]];};
+
+  for(const l of L()){const a=byId[l.a],b=byId[l.b];if(!a||!b)continue;
+    if(PRIM[l.b]===l.a&&!first[l.b])first[l.b]=l.id;}
+  for(const l of L()){if(!byId[l.a]||!byId[l.b])continue;if(!first[l.b])first[l.b]=l.id;
+    const k=l.a+'|'+l.s;let g=G.get(k);
+    if(!g){const a=byId[l.a];g={k,a,s:l.s,y1:ny(a)+NH,x:nx(a)+NW/2,main:[],sec:[]};G.set(k,g);(byA[l.a]=byA[l.a]||[]).push(g);}
+    (first[l.b]===l.id?g.main:g.sec).push(l);}
+  // 同一台送出好幾種訊號：出口左右錯開，照下層的左右順序排
+  for(const id in byA){const gs=byA[id];if(gs.length<2)continue;
+    const mid=g=>{const q=g.main.length?g.main:g.sec;return q.reduce((t,l)=>t+nx(byId[l.b]),0)/q.length;};
+    // 直排設備旁邊的直線也錯開：最深的走最外側、最高的橫線，彼此就不會交叉
+    const deep=g=>Math.max(-Infinity,...g.main.filter(l=>BUSC.has(l.b)).map(l=>ny(byId[l.b])));
+    const bs=gs.filter(g=>deep(g)>-Infinity).sort((p,q)=>deep(p)-deep(q));bs.forEach((g,i)=>{g.slot=i;g.slots=bs.length;});
+    gs.sort((p,q)=>Math.abs(mid(p)-mid(q))>NW?mid(p)-mid(q):(q.slot??-1)-(p.slot??-1)).forEach((g,i)=>{g.x+=(i-(gs.length-1)/2)*Math.min(18,(NW-40)/gs.length);});}
+
+  for(const g of G.values()){
+    const ks=g.main.map(l=>{const b=byId[l.b],bus=BUSC.has(b.id);return{l,b,bus,x:bus?nx(b)-(g.slots>1?14+g.slot*9:16):nx(b)+NW/2,y:bus?ny(b)+NH/2:ny(b)};}),y1=g.y1;
+    const tops=ks.filter(c=>!c.bus&&c.y>=y1+16),bus=ks.filter(c=>c.bus),near=tops.length?Math.min(...tops.map(c=>c.y)):Infinity;
+    const row=[...tops.filter(c=>c.y<near+20),...bus],xs=[g.x,...row.map(c=>c.x)];
+    const lo=y1+12,hi=isFinite(near)?near-16:y1+44,ym=lo>hi?(y1+near)/2:pickY(steps(g.slots>1?y1+34-g.slot*10:bus.length?y1+30:near-36,lo,hi),Math.min(...xs),Math.max(...xs),g.k);
+    for(const c of ks){
+      const open=laneFree(g.x,y1,ym)&&rowOK(ym,g.x,c.x);
+      if(c.bus){
+        const ok=c.y>ym&&open&&laneFree(c.x,ym,c.y);
+        put(c.l,g,[...(ok?[[g.x,y1],[g.x,ym],[c.x,ym]]:around(g,c.x,ny(c.b)+11)),[c.x,c.y],[nx(c.b),c.y]],{});
+      }else{
+        const ok=c.y>=y1+16&&(c.y-y1<=GAPY+16||(open&&laneFree(c.x,ym,c.y)));
+        put(c.l,g,[...(ok?[[g.x,y1],[g.x,ym],[c.x,ym]]:around(g,c.x,c.y)),[c.x,c.y]],{direct:ok});
+      }}
   }
-  const x2=bx+NW/2,y2=by,down=y2>=y1+16;
-  if(prof.curve&&down){const dy=Math.max(40,Math.abs(y2-y1)/2);return `M${x1},${y1}C${x1},${y1+dy} ${x2},${y2-dy} ${x2},${y2}`;}
-  // 第二個上層的橫線錯開，才不會和別人的匯流線疊在一起
-  const ym=y2<=y1+40?(y1+y2)/2:PRIM[b.id]!==a.id?rowY([y2-16,y2-46,y2-22],x1,x2):y2-y1<=GAPY+16?y2-30:rowY([y2-30,y2-46,y2-16],x1,x2);
-  if(down&&(y2-y1<=GAPY+16||(laneFree(x1,y1,ym)&&laneFree(x2,ym,y2))))
-    return Math.abs(x1-x2)<1?`M${x1},${y1}V${y2}`:`M${x1},${y1}V${ym}H${x2}V${y2}`;
-  // 隔了好幾排，或下層被擺在上層上面：走旁邊的走道繞過去
-  const x=laneX(x1,x2,y1+20,y2-16),ya=rowY([y1+20,y1+12,y1+36],x1,x),yt=rowY([y2-16,y2-46,y2-22],x,x2);
-  return `M${x1},${y1}V${ya}H${x}V${yt}H${x2}V${y2}`;
+  // 另外的上層：入口放在靠近來源的那一側
+  const ent={},secs=[];for(const g of G.values())for(const l of g.sec)secs.push([g,l]);
+  for(const [g,l] of secs){const b=byId[l.b],bus=BUSC.has(b.id),sd=bus||g.x>=nx(b)+NW/2?1:-1,e=ent[b.id+sd]=ent[b.id+sd]||[];
+    e.push({g,l,b,bus,sd});}
+  for(const key in ent){const e=ent[key];e.sort((p,q)=>Math.abs(p.g.x-nx(p.b))-Math.abs(q.g.x-nx(q.b)));
+    const gap=Math.min(22,(NW/2-12)/e.length),from=[...new Set(e.filter(c=>c.g.a.id!==PRIM[c.b.id]).map(c=>c.g.a.name))];
+    e.forEach((c,i)=>{const {g,l,b,bus,sd}=c,y1=g.y1,last=i===e.length-1,alt=PRIM[b.id]!==l.a;let pts,tag=null;
+      if(bus){
+        const X=nx(b)+NW,y=ny(b)+NH/2+(e.length>1?(i/(e.length-1)-.5)*30:0),tx=[X+14,X+20,X+9].find(x=>laneFree(x,ny(b),y)&&!busy(VS,x,ny(b)-6,y,g.k))??X+14;
+        const ym=pickY(steps(y1+20,y1+10,y1+44),g.x,tx,g.k),ok=y>ym&&laneFree(g.x,y1,ym)&&laneFree(tx,ym,y)&&rowOK(ym,g.x,tx);
+        pts=[...(ok?[[g.x,y1],[g.x,ym],[tx,ym]]:around(g,tx,ny(b)+11)),[tx,y],[X,y]];
+        if(last&&from.length)tag={x:X-2,y:ny(b)-3,e:1,w:NW-8};
+        put(l,g,pts,{alt,side:1,tag});
+      }else{
+        const x2=nx(b)+NW/2+sd*gap*(i+1),y2=ny(b);let ok=y2>=y1+28;
+        if(ok){const ym=pickY(steps(y2-18,y1+12,y2-14),g.x,x2,g.k);ok=laneFree(g.x,y1,ym)&&laneFree(x2,ym,y2)&&rowOK(ym,g.x,x2);pts=[[g.x,y1],[g.x,ym],[x2,ym],[x2,y2]];}
+        if(!ok)pts=[...around(g,x2,y2),[x2,y2]];
+        if(last&&from.length)tag={x:x2+sd*8,y:y2-4,e:sd<0,w:NW/2-gap*(i+1)+10};
+        put(l,g,pts,{alt,direct:ok,tag});
+      }
+      if(tag)tag.t=trunc('來自 '+from.join('、'),tag.w,10);});
+  }
+  for(const g of G.values()){const all=[...g.main,...g.sec].filter(l=>!(prof.curve&&RT[l.id].direct));g.dots=joints(all.map(l=>RT[l.id].pts));RG.push(g);}
 }
+const ptKey=p=>p[0].toFixed(1)+','+p[1].toFixed(1);
+// 同一組的線在哪裡分開：從那一點往外有三個以上方向
+function joints(list){
+  const v=new Map(),D=new Map();if(list.length<2)return D;
+  for(const p of list)for(let i=1;i<p.length-1;i++)v.set(ptKey(p[i]),p[i]);
+  for(const [k,[x,y]] of v){let m=0;
+    for(const p of list)for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];
+      if(Math.abs(a[0]-b[0])<.6){if(Math.abs(a[0]-x)<.6){const t=Math.min(a[1],b[1]),u=Math.max(a[1],b[1]);if(t<y-.6&&u>=y-.6)m|=1;if(u>y+.6&&t<=y+.6)m|=2;}}
+      else if(Math.abs(a[1]-y)<.6){const t=Math.min(a[0],b[0]),u=Math.max(a[0],b[0]);if(t<x-.6&&u>=x-.6)m|=4;if(u>x+.6&&t<=x+.6)m|=8;}}
+    if((m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1)>2)D.set(k,[x,y]);}
+  return D;
+}
+function linkPath(l){
+  const r=RT[l.id];if(!r)return'';const p=r.pts,n=p.length-1;
+  if(prof.curve&&r.direct){const [x1,y1]=p[0],[x2,y2]=p[n],dy=Math.max(40,Math.abs(y2-y1)/2);return `M${x1},${y1}C${x1},${y1+dy} ${x2},${y2-dy} ${x2},${y2}`;}
+  let d=`M${p[0][0]},${p[0][1]}`;
+  for(let i=1;i<n;i++){const a=p[i-1],c=p[i],b=p[i+1],la=Math.hypot(c[0]-a[0],c[1]-a[1]),lb=Math.hypot(b[0]-c[0],b[1]-c[1]),q=r.g.dots.has(ptKey(c))?0:Math.min(8,la/2,lb/2);
+    if(q<1){d+=`L${c[0]},${c[1]}`;continue;}
+    d+=`L${c[0]+(a[0]-c[0])*q/la},${c[1]+(a[1]-c[1])*q/la}Q${c[0]},${c[1]} ${c[0]+(b[0]-c[0])*q/lb},${c[1]+(b[1]-c[1])*q/lb}`;}
+  return d+`L${p[n][0]},${p[n][1]}`;
+}
+const arrowPath=r=>{const [x,y]=r.pts[r.pts.length-1];return r.side?`M${x+9},${y-5}L${x},${y}L${x+9},${y+5}Z`:`M${x-5},${y-9}L${x},${y}L${x+5},${y-9}Z`;};
+let FADE=new Set(); // 選取設備時變淡的線；只在淡線上的圓點就不畫
+const onPath=(p,x,y)=>p.some((b,i)=>{const a=p[i-1];return a&&x>=Math.min(a[0],b[0])-.6&&x<=Math.max(a[0],b[0])+.6&&y>=Math.min(a[1],b[1])-.6&&y<=Math.max(a[1],b[1])+.6;});
+const dotPath=(g,live)=>[...g.dots.values()].filter(([x,y])=>!live||!FADE.size||[...g.main,...g.sec].some(l=>!FADE.has(l.id)&&onPath(RT[l.id].pts,x,y))).map(([x,y])=>`M${x-4},${y}a4,4 0 1,0 8,0a4,4 0 1,0 -8,0`).join('');
 function linkSVG(l,live){
-  const a=byId[l.a],b=byId[l.b];if(!a||!b)return'';
-  const d=linkPath(a,b),c=(SIG[l.s]||{color:'#999'}).color;
-  if(!live)return `<path class="lk-line" d="${d}" stroke="${c}"/>`;
+  const r=RT[l.id];if(!r)return'';
+  const d=linkPath(l),c=(SIG[l.s]||{color:'#999'}).color,sub=!r.g.main.includes(l);
+  const cls='lk-line'+(outBy[l.b]?' bb':'')+(r.alt?' alt':'');
+  const ex=(sub?`<path class="lk-ar" d="${arrowPath(r)}" fill="${c}"/>`:'')+(r.tag?`<text class="lk-from" x="${r.tag.x}" y="${r.tag.y}"${r.tag.e?' text-anchor="end"':''}>${esc(r.tag.t)}</text>`:'');
+  if(!live)return `<path class="${cls}" d="${d}" stroke="${c}"/>`+ex;
   const off=net()==='pwr'&&!LIT[l.a];
-  return `<g class="lk${off?' off':prof.flow?' flow':''}" data-lid="${l.id}" style="color:${c}"><path class="lk-hit" d="${d}"/><path class="lk-line" d="${d}" stroke="${c}"/></g>`;
+  return `<g class="lk${off?' off':prof.flow?' flow':''}" data-lid="${l.id}" style="color:${c}"><path class="lk-hit" d="${d}"/><path class="${cls}" d="${d}" stroke="${c}"/><path class="lk-fl" d="${d}"/>${ex}</g>`;
+}
+// 先畫另外的上層，再畫主要的；每組先墊一層底色，交叉的地方才會斷開
+function linksSVG(live){
+  planRoutes();
+  const part=(g,k)=>g[k].length?`<g class="lkg" data-g="${esc(g.k)}" data-p="${k}"><path class="lk-cas" d="${g[k].map(linkPath).join('')}"/>${g[k].map(l=>linkSVG(l,live)).join('')}${k==='main'||!g.main.length?`<path class="lk-dot" d="${dotPath(g,live)}" fill="${(SIG[g.s]||{color:'#999'}).color}"/>`:''}</g>`:'';
+  return RG.map(g=>part(g,'sec')).join('')+RG.map(g=>part(g,'main')).join('');
 }
 const gL=$('#g-links'),gN=$('#g-nodes'),svg=$('#svg'),vp=$('#vp');
 function render(){
   reindex();if(net()==='pwr')fixPowerPos();analyze();
-  gL.innerHTML=L().map(l=>linkSVG(l,true)).join('');
+  gL.innerHTML=linksSVG(true);
   gN.innerHTML=VN().map(n=>nodeSVG(n,true)).join('');
   nodeEl={};gN.querySelectorAll('.node').forEach(g=>nodeEl[g.dataset.id]=g);
-  linkEl={};gL.querySelectorAll('.lk').forEach(g=>linkEl[g.dataset.lid]={g,hit:g.children[0],line:g.children[1]});
+  linkEl={};gL.querySelectorAll('.lk').forEach(g=>linkEl[g.dataset.lid]={g,hit:g.children[0],line:g.children[1],fl:g.children[2],ar:g.querySelector('.lk-ar'),tag:g.querySelector('.lk-from')});
+  lkgEl=[...gL.querySelectorAll('.lkg')].map(e=>({k:e.dataset.g,p:e.dataset.p,cas:e.firstElementChild,dot:e.querySelector('.lk-dot')}));
   if(mode==='plan')renderPlan();
   updateSel();drawMinimap();updateHUD();updatePanels();renderLegend();
   $('#pname').value=P.name;
@@ -1212,15 +1306,24 @@ function render(){
 function updateGeometry(){
   if(mode==='plan'){updatePlanGeom();scheduleMini();return;}
   for(const n of P.nodes){const e=nodeEl[n.id];if(e)e.setAttribute('transform',`translate(${nx(n)},${ny(n)})`);}
-  for(const l of L()){const e=linkEl[l.id];if(!e)continue;const d=linkPath(byId[l.a],byId[l.b]);e.hit.setAttribute('d',d);e.line.setAttribute('d',d);}
+  planRoutes();
+  for(const l of L()){const e=linkEl[l.id],r=RT[l.id];if(!e||!r)continue;const d=linkPath(l);for(const k of ['hit','line','fl'])e[k].setAttribute('d',d);
+    if(e.ar)e.ar.setAttribute('d',arrowPath(r));
+    if(e.tag){const t=r.tag;e.tag.textContent=t?t.t:'';if(t){e.tag.setAttribute('x',t.x);e.tag.setAttribute('y',t.y);e.tag.setAttribute('text-anchor',t.e?'end':'start');}}}
+  const gm=new Map(RG.map(g=>[g.k,g]));
+  for(const e of lkgEl){const g=gm.get(e.k);if(!g)continue;e.cas.setAttribute('d',g[e.p].map(linkPath).join(''));if(e.dot)e.dot.setAttribute('d',dotPath(g,true));}
   scheduleMini();
 }
 function updateSel(){
   syncMact();
   for(const id in nodeEl){const n=byId[id];const e=nodeEl[id];e.classList.toggle('sel',sel.has(id));e.classList.toggle('dim',!!floorF&&n.floor!==floorF);}
-  for(const l of L()){const e=linkEl[l.id];if(!e)continue;
-    e.g.classList.toggle('hl',sel.has(l.a)||sel.has(l.b));e.g.classList.toggle('sel',selLink===l.id);
+  const one=sel.size===1?[...sel][0]:null,tr=one&&byId[one]&&(inBy[one]||outBy[one]),up=tr&&upperIds(one),dn=tr&&subtreeIds(one);FADE=new Set();
+  for(const l of L()){const e=linkEl[l.id];if(!e)continue;const U=tr&&up.has(l.a)&&up.has(l.b),D=tr&&dn.has(l.a);
+    if(tr&&!U&&!D)FADE.add(l.id);
+    e.g.classList.toggle('hl',!!U||sel.has(l.a)||sel.has(l.b));e.g.classList.toggle('fade',!!tr&&!U&&!D);e.g.classList.toggle('sel',selLink===l.id);
     e.g.classList.toggle('dim',!!floorF&&byId[l.a].floor!==floorF&&byId[l.b].floor!==floorF);}
+  const gm=new Map(RG.map(g=>[g.k,g]));
+  for(const e of lkgEl)if(e.dot){const g=gm.get(e.k),a=g&&g.a;if(g)e.dot.setAttribute('d',dotPath(g,true));e.dot.classList.toggle('dim',!!floorF&&!!a&&a.floor!==floorF);}
   for(const id in pinEl)pinEl[id].classList.toggle('sel',sel.has(id));
   for(const lid in plineEl){const l=plineEl[lid].l;plineEl[lid].e.classList.toggle('hl',sel.has(l.a)||sel.has(l.b)||selLink===lid);}
   highlightPalette();
@@ -1239,6 +1342,7 @@ function selectOnly(id){sel=new Set(id?[id]:[]);selLink=null;updateSel();updateI
 function clearSel(){sel.clear();selLink=null;updateSel();updateInspector();}
 function selectLink(lid){sel.clear();selLink=lid;updateSel();updateInspector();showTab('prop');}
 function subtreeIds(id){const out=new Set([id]),st=[id];while(st.length){const x=st.pop();for(const l of outBy[x]||[])if(!out.has(l.b)){out.add(l.b);st.push(l.b);}}return out;}
+function upperIds(id){const out=new Set([id]),st=[id];while(st.length){const x=st.pop();for(const l of inBy[x]||[])if(!out.has(l.a)){out.add(l.a);st.push(l.a);}}return out;}
 function focusNode(id,zoom){
   const n=byId[id];if(!n)return;
   if(mode==='arch'&&!inCom(n))setMode('pwr');else if(mode==='pwr'&&!inPwr(n))setMode('arch'); // 這張看不到就換另一張
@@ -2948,7 +3052,7 @@ $('#b-cloud').onclick=openCloud;
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
 const fname=ext=>(P.name||'架構圖').replace(/[\\/:*?"<>|]/g,'_')+(mode==='pwr'&&(ext==='png'||ext==='svg')?'_電源架構_':'_')+new Date().toISOString().slice(0,10)+'.'+ext;
 function exportSVG(light){
-  reindex();analyze();const pw=net()==='pwr',N=VN();
+  reindex();analyze();const pw=net()==='pwr',N=VN(),links=linksSVG(false);
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const n of N){x0=Math.min(x0,nx(n));y0=Math.min(y0,ny(n));x1=Math.max(x1,nx(n)+NW);y1=Math.max(y1,ny(n)+NH);}
   const pad=50,head=86;x0-=20;
@@ -2959,14 +3063,15 @@ function exportSVG(light){
     for(const [n,c,fr] of list){const w=28+tw(n,12)+20;if(x+w>W-pad&&r.length>1){r=[];rows.push(r);x=pad+42;}r.push([x,n,c,fr]);x+=w;}};
   lgRow(pw?'電源':'訊號',Object.keys(SIG).filter(s=>L().some(l=>l.s===s)).map(s=>[`${s} ${SIG[s].name}`,SIG[s].color]));
   lgRow('系統',usedSubs().map(k=>[SUBS[k].name,SUBS[k].color,1]));
+  if(L().some(l=>RT[l.id]&&RT[l.id].alt))lgRow('連線',[['實線：主要上層','#8b9bbd'],['虛線：另一個上層','#8b9bbd',2]]);
   const foot=30+rows.length*24,H=y1-y0+pad*2+head+foot;
   const ox=pad-x0+(W-(x1-x0+pad*2))/2,oy=pad+head-y0;
   const lg=rows.map((r,k)=>{const y=H-pad+8-(rows.length-1-k)*24;return r.map(([x,n,c,fr])=>!c?`<text class="lg" x="${x}" y="${y}">${n}</text>`
-    :(fr?`<rect x="${x+1}" y="${y-11}" width="20" height="13" rx="4" fill="none" stroke="${c}" stroke-width="2"/>`:`<rect x="${x}" y="${y-6}" width="22" height="4" rx="2" fill="${c}"/>`)+`<text class="lg" x="${x+28}" y="${y}">${n}</text>`).join('');}).join('');
+    :(fr===2?`<path d="M${x},${y-4}h22" stroke="${c}" stroke-width="2" stroke-dasharray="6 4"/>`:fr?`<rect x="${x+1}" y="${y-11}" width="20" height="13" rx="4" fill="none" stroke="${c}" stroke-width="2"/>`:`<rect x="${x}" y="${y-6}" width="22" height="4" rx="2" fill="${c}"/>`)+`<text class="lg" x="${x+28}" y="${y}">${n}</text>`).join('');}).join('');
   const s=gstats();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><style>${DCSS}</style><g class="${light?'light':'dark'}"><rect class="bg" width="100%" height="100%"/>
 <text class="ttl" x="${pad}" y="${pad+8}">${esc(P.name)}</text><text class="sub" x="${pad}" y="${pad+32}">${pw?'電源架構圖':'系統架構圖'}　${new Date().toLocaleDateString('zh-TW')}　設備 ${N.length} 台 · 連線 ${L().length} 條${s.floors?` · ${s.floors} 個樓層`:''}</text>
-<g transform="translate(${ox},${oy})">${L().map(l=>linkSVG(l,false)).join('')}${N.map(n=>nodeSVG(n,false)).join('')}</g>${lg}</g></svg>`;
+<g transform="translate(${ox},${oy})">${links}${N.map(n=>nodeSVG(n,false)).join('')}</g>${lg}</g></svg>`;
 }
 function markExported(){if(!P.meta.exported){P.meta.exported=true;checkQuests();saveSoon();}}
 function svgToPNG(svgStr,maxSc,name,msg){
@@ -3070,6 +3175,7 @@ function openHelp(){
   <span><kbd>C</kbd></span><span>選好下層（可多台）→ 滑鼠移到上層 → 按 <kbd>C</kbd>＝全部接上。在空白處按＝選取的那台當上層，再點下層或拖曳框選，<kbd>Esc</kbd> 結束</span>
   <span><kbd>Alt</kbd>+拖曳</span><span>從上層拖到下層＝連線；選取多台再拖其中一台到上層＝全部接過去</span>
   <span><kbd>X</kbd></span><span>拔掉選取設備的上層線（設備保留）</span>
+  <span>看線</span><span>實線＝主要上層，虛線＝另一個上層（旁邊寫「來自」哪一台），圓點＝分支，斷開＝交叉但沒相連，粗線＝下面還有設備。點一台設備，會亮出它往上到最上層、往下到末端的整條路徑</span>
   <span>上下層</span><span>滑鼠指著、按 <kbd>C</kbd> 的那台是上層；先選一台再點下層、或只拖一台時，那一台是上層。這個方向接不起來才會自動對調。▼ 指著的是下層；方向不對就點那條線，按「⇅ 上下對調」</span>
   <span><kbd>W</kbd></span><span>一鍵配電（電源架構）</span>
   <span><kbd>Ctrl</kbd>+<kbd>D</kbd></span><span>複製選取（含內部連線，並接回原本的上層）</span>
@@ -3215,7 +3321,7 @@ let legendKey='';
 const usedSubs=()=>{const u=new Set(VN().map(n=>T(n).sub));return Object.keys(SUBS).filter(k=>u.has(k));};
 function renderLegend(){
   const subs=usedSubs(),open=prof.legend!==false,key=net()+open+subs;if(key===legendKey)return;legendKey=key;
-  $('#legend').innerHTML=`<div class="lgh" title="點一下收合／展開">圖例 ${open?'▾':'▸'}</div>`+(!open?'':`<b>線＝${net()==='pwr'?'電源':'訊號'}</b>`+SIGK[net()].map(s=>`<div><i style="background:${SIG[s].color}"></i>${s} ${SIG[s].name}</div>`).join('')+
+  $('#legend').innerHTML=`<div class="lgh" title="點一下收合／展開">圖例 ${open?'▾':'▸'}</div>`+(!open?'':`<b>線＝${net()==='pwr'?'電源':'訊號'}</b>`+SIGK[net()].map(s=>`<div><i style="background:${SIG[s].color}"></i>${s} ${SIG[s].name}</div>`).join('')+'<b>線的畫法</b><div><i style="background:var(--mute)"></i>實線：主要上層</div><div><i class="dl"></i>虛線：另一個上層</div><div><i class="jt"></i>圓點：分支</div><div><i class="gp"></i>斷開：交叉，沒相連</div>'+
     (subs.length?'<b>框＝系統</b>'+subs.map(k=>`<div><i class="fr" style="border-color:${SUBS[k].color}"></i>${SUBS[k].name}</div>`).join('')+'<b>框的樣子</b><div><i class="fr ds"></i>'+(net()==='pwr'?'還沒接電':'沒接上層')+'</div><div><i class="fr ov"></i>超載（閃爍）</div>':''));
 }
 $('#legend').onclick=e=>{if(e.target.closest('.lgh')){prof.legend=prof.legend===false;saveProf();renderLegend();}};
